@@ -49,10 +49,13 @@ class ProjectScanner:
                     info.netlist_files.append(rel)
 
                 # 原理图 / PCB 数据文件（专业版工程内 sch/ pcb/ 目录）
-                if suffix in {".sch", ".pcb", ".prjpcb", ".esch"}:
-                    if "sch" in rel_dir.parts:
+                # 兼容旧格式(.sch/.pcb)与 4.x 真实格式(.esch2/.epcb2/.ecfg)
+                sch_suffixes = {".sch", ".esch", ".esch2"}
+                pcb_suffixes = {".pcb", ".prjpcb", ".epcb", ".epcb2"}
+                if suffix in sch_suffixes | pcb_suffixes:
+                    if "sch" in rel_dir.parts or suffix in sch_suffixes:
                         info.sch_files.append(rel)
-                    elif "pcb" in rel_dir.parts:
+                    elif "pcb" in rel_dir.parts or suffix in pcb_suffixes:
                         info.pcb_files.append(rel)
 
         # 排序保证输出稳定

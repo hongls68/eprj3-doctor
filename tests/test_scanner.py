@@ -33,6 +33,22 @@ class TestScanner(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             self.scanner.scan(FIXTURES / "does_not_exist")
 
+    def test_recognizes_easyeda_4x_real_formats(self) -> None:
+        # 真实 4.x 工程用 .esch2/.epcb2，scanner 必须识别，
+        # 否则会对真实工程误报"缺少原理图/PCB"
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            from pathlib import Path
+            root = Path(td)
+            (root / "sch").mkdir()
+            (root / "pcb").mkdir()
+            (root / "demo.eprj3").write_text("{}", encoding="utf-8")
+            (root / "sch" / "P1.esch2").write_text("{}", encoding="utf-8")
+            (root / "pcb" / "PCB1.epcb2").write_text("{}", encoding="utf-8")
+            info = self.scanner.scan(root)
+            self.assertTrue(any(f.endswith(".esch2") for f in info.sch_files))
+            self.assertTrue(any(f.endswith(".epcb2") for f in info.pcb_files))
+
 
 if __name__ == "__main__":
     unittest.main()
