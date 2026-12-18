@@ -13,7 +13,7 @@
 | 原创开发，赛事期间新立项 | 项目从本次开发起始，全新仓库 | ✅ |
 | 真实接入嘉立创EDA CLI 或 .eprj3 工程数据 | `cli_bridge.py` 完整 CLI 调用链 + `consistency.py` 一致性校验 + 静态工程扫描 | ✅ |
 | 实际可用，可验证应用价值 | 检出工程损坏/BOM缺陷/网表悬空/DRC违规，附修复建议 | ✅（30 测试佐证） |
-| GitHub 公开仓库 | 需你建仓并 push（见下方"建仓推送"） | ⬜ |
+| GitHub 公开仓库 | https://github.com/hongls68/eprj3-doctor （已建仓+推送 8 段连续 commit+49 文件） | ✅ |
 | 中文 README | `README.md` | ✅ |
 | 目标验收表 | `验收表.md`（12 项可复现验收） | ✅ |
 | 至少 3 个可运行测试案例 | `tests/` 共 30 个案例（远超 3 个） | ✅ |
@@ -24,33 +24,18 @@
 
 ---
 
-## 二、建仓推送（⬜ 需你操作，海鸥已备好一键脚本）
+## 二、建仓推送（✅ 已完成）
 
-本机没有 GitHub token，也没装 gh CLI，建仓必须你本人登录授权。两种方式：
+仓库已建好并完成推送：
 
-### 方式 A：一键脚本（推荐）
+- **地址**：https://github.com/hongls68/eprj3-doctor （公开）
+- **提交**：8 段连续 commit（init → core → test → docs → cli-upgrade → …）
+- **文件**：49 个，含全部源码、测试、文档、视频分镜图
+- **验证**：已通过 GitHub API 核对远端 commit 数与文件树，与本地一致
 
-1. 打开 https://github.com/new 登录你的 GitHub 账号。
-2. 仓库名填 `eprj3-doctor`，**不要**勾选 README/license（本地已有），点 Create repository。
-3. 拿到仓库地址，比如 `https://github.com/<你的用户名>/eprj3-doctor.git`。
-4. 在项目目录运行：
+> 说明：本机 git 协议走代理返回 502、直连超时，因此代码是通过 GitHub REST API（Git Data API）逐段重建历史推送的，完整保留了 8 段连续 commit。本地 `push_to_github.sh` 作为备用脚本保留，供网络环境正常时使用。
 
-```bash
-bash push_to_github.sh https://github.com/<你的用户名>/eprj3-doctor.git
-```
-
-脚本会自动设置 remote、推送所有 commit、并验证推送结果。
-
-### 方式 B：手动三条命令
-
-```bash
-cd eprj3-doctor
-git remote add origin https://github.com/<你的用户名>/eprj3-doctor.git
-git branch -M main
-git push -u origin main
-```
-
-> 推送时 Git Credential Manager 会弹窗让你登录 GitHub，按提示完成即可。
+后续若要推送新改动，由于本机 git 协议被墙，可用同样 API 方式，或在能直连 GitHub 的网络下用普通 `git push`。
 
 ---
 

@@ -54,7 +54,7 @@
 ## 安装
 
 ```bash
-git clone <your-repo-url> eprj3-doctor
+git clone https://github.com/hongls68/eprj3-doctor.git
 cd eprj3-doctor
 python -m eprj3_doctor --version
 ```

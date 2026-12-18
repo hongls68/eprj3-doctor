@@ -6,7 +6,7 @@ eprj3-doctor — 嘉立创EDA工程体检助手 | AI生态热身赛
 
 零第三方依赖，纯 Python 标准库；含 30 个测试案例与连续 Git 开发记录。
 
-开源仓库：<这里填你的 GitHub 仓库链接>
+开源仓库：https://github.com/hongls68/eprj3-doctor
 
 #嘉立创EDA AI生态热身赛
 
