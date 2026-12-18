@@ -17,7 +17,9 @@
 
 ## 它如何"真实接入"EDA 工程
 
-本工具不依赖预设结果，数据全部来自真实工程：
+本工具不依赖预设结果，数据全部来自真实工程。内含**嘉立创官方教程的真实四层板参考工程**（294 器件），详见 `REAL_DATA.md`。
+
+0. **真实原理图解析（核心）**：`SchematicParser` 直接解析 7.5MB 的真实 `.esch2` 原理图，通过 COMPONENT/ATTR 三表关联提取出 **294 个真实器件**（位号 R1/C1/U4…）、**294 个合法立创编号**、**756 条真实连线**、141 个引脚。`SchematicChecker` 据此校验位号、立创编号并输出证据。这条路径不依赖 EDA 登录或 CLI 会话，可复现性最强。复核：`python -m eprj3_doctor check tests/fixtures/real_project`。
 
 1. **静态接入**：`ProjectScanner` 递归遍历真实的 `.eprj3` 文件夹工程，发现入口文件、`sch/`、`pcb/` 数据、BOM 与网表文件，并逐文件读取（`stat` 大小、CSV/JSON 内容）进行分析。
 2. **CLI 接入（完整调用链）**：`cli_bridge` 严格按嘉立创官方 CLI 契约实现——`doctor` 探测端点、`open` 打开工程会话、`invoke --code-file` 在编辑器内执行 `eda.sch_ManufactureData.getBomFile` / `getNetlistFile` / `eda.sch_Drc.check` 导出真实数据、`session close --destroy` 关闭会话。所有命令校验统一的 JSON envelope（顶层 `ok` + 业务 `value`），并用 contextmanager 保证会话异常时也能关闭。CLI 不可用时优雅降级，不阻断静态体检。
@@ -138,7 +140,7 @@ python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录
 python -m unittest discover -s tests -t . -v
 ```
 
-共 **33 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock）、一致性校验与 `live` 端到端流程。当前全部通过。
+共 **38 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock）、一致性校验与 `live` 端到端流程。当前全部通过。
 
 `tests/mock_lceda_pro.py` 是一个严格遵守官方 JSON envelope 契约的 mock CLI，让完整调用链在没有安装 EDA 的机器上也能被验证。
 
@@ -151,6 +153,7 @@ eprj3-doctor/
 │   ├── __main__.py          # python -m 入口
 │   ├── cli.py               # 命令行解析与调度
 │   ├── cli_bridge.py        # lceda-pro CLI 完整调用链（doctor/open/invoke/close）
+│   ├── schematic_parser.py  # 真实 .esch2 原理图解析（三表关联，294 器件）
 │   ├── models.py            # 数据模型（Finding/Report/...）
 │   ├── scanner.py           # 工程目录扫描
 │   ├── report.py            # text/json 报告渲染
@@ -159,16 +162,19 @@ eprj3-doctor/
 │       ├── integrity.py     # 完整性检查
 │       ├── bom.py           # BOM 立创编号/位号检查
 │       ├── netlist.py       # 网表悬空检查
+│       ├── schematic.py     # 真实原理图解析检查
 │       └── consistency.py   # CLI 真实数据一致性校验
 ├── tests/
-│   ├── test_scanner.py      # 4 例
+│   ├── test_scanner.py      # 5 例
 │   ├── test_checks.py       # 6 例
 │   ├── test_cli.py          # 4 例
-│   ├── test_cli_bridge.py   # 9 例（mock CLI 完整调用链）
+│   ├── test_cli_bridge.py   # 11 例（mock CLI 完整调用链）
 │   ├── test_consistency.py  # 5 例
 │   ├── test_live.py         # 2 例（端到端）
+│   ├── test_schematic.py    # 5 例（真实工程解析）
 │   ├── mock_lceda_pro.py    # 官方契约 mock CLI
-│   └── fixtures/            # good/bad/broken 三个示例工程
+│   └── fixtures/            # good/bad/broken + real_project（真实294器件工程）
+├── REAL_DATA.md             # 真实工程数据说明（证据与复现）
 ├── video/
 │   ├── eprj3-doctor-demo.mp4 # 演示成片（真实命令输出渲染，约50秒）
 │   ├── 录制脚本.md           # 演示视频分镜+口播稿

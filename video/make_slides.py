@@ -136,10 +136,10 @@ SLIDES = [
         "subtitle": "开源 · 连续 · 可验证",
         "bullets": [
             "从启动起连续真实的 Git 提交记录",
-            "33 个测试案例全部通过",
+            "38 个测试案例全部通过",
             "中文 README + 目标验收表 + 完整测试",
         ],
-        "code": "git log --oneline --reverse\npython -m unittest discover -s tests -t .\n\nRan 33 tests ... OK\nSELFTEST OK",
+        "code": "git log --oneline --reverse\npython -m unittest discover -s tests -t .\n\nRan 38 tests ... OK\nSELFTEST OK",
         "footer": "完成情况 · 复现",
     },
 ]

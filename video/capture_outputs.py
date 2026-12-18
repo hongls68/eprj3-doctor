@@ -16,6 +16,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 CMDS = {
     "selftest": ["python", "-m", "eprj3_doctor", "selftest"],
+    "real": ["python", "-m", "eprj3_doctor", "check", "tests/fixtures/real_project"],
     "bad": ["python", "-m", "eprj3_doctor", "check", "tests/fixtures/bad_bom_project"],
     "good": ["python", "-m", "eprj3_doctor", "check", "tests/fixtures/good_project"],
     "broken": ["python", "-m", "eprj3_doctor", "check", "tests/fixtures/broken_project"],

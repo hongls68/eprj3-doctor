@@ -1,0 +1,19 @@
+$ python -m eprj3_doctor check tests/fixtures/real_project
+================================================================
+eprj3-doctor 工程体检报告
+================================================================
+工程目录  : C:\Users\user\WorkBuddy\2026-12-18-09-53-21\eprj3-doctor\tests\fixtures\real_project
+体检结论  : 通过 ✓
+健康分    : 97/100
+问题统计  : ERROR=0  WARNING=0  INFO=3
+元信息    : {"cli": {"available": true, "executable": "C:\\Users\\user\\AppData\\Local\\Programs\\easyeda-pro\\easyeda-pro.exe", "version": "4.1.128.eafc08c8", "note": "CLI 可用；bridge 已连接=True。"}}
+----------------------------------------------------------------
+i [INTEGRITY] INT_NO_BOM [.]
+    未发现 BOM 导出文件，将跳过立创编号校验。
+    → 建议: 在嘉立创EDA中导出 BOM（CSV/XLSX）后放入工程目录可启用 BOM 检查。
+i [INTEGRITY] INT_NO_NETLIST [.]
+    未发现网表文件，将跳过悬空节点检查。
+    → 建议: 导出网表（.net/.json）后放入工程目录可启用网表检查。
+i [SCHEMATIC] SCH_REAL_DATA [sch/Schematic1/P1.esch2]
+    真实原理图解析成功：1022 个 COMPONENT、294 个带位号器件、756 条连线、141 个引脚。
+================================================================

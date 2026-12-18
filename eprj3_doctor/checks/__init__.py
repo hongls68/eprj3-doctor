@@ -8,6 +8,7 @@ from .bom import BOMChecker
 from .consistency import ConsistencyChecker
 from .integrity import IntegrityChecker
 from .netlist import NetlistChecker
+from .schematic import SchematicChecker
 
 __all__ = [
     "Checker",
@@ -15,6 +16,7 @@ __all__ = [
     "ConsistencyChecker",
     "IntegrityChecker",
     "NetlistChecker",
+    "SchematicChecker",
 ]
 
 # 默认启用顺序
@@ -22,4 +24,5 @@ DEFAULT_CHECKERS: list[type[Checker]] = [
     IntegrityChecker,
     BOMChecker,
     NetlistChecker,
+    SchematicChecker,
 ]
