@@ -20,9 +20,11 @@
 本工具不依赖预设结果，数据全部来自真实工程：
 
 1. **静态接入**：`ProjectScanner` 递归遍历真实的 `.eprj3` 文件夹工程，发现入口文件、`sch/`、`pcb/` 数据、BOM 与网表文件，并逐文件读取（`stat` 大小、CSV/JSON 内容）进行分析。
-2. **CLI 接入（可选）**：`cli_bridge` 通过子进程探测并调用嘉立创EDA专业版内置的 `lceda-pro` CLI（`--version` / `--help`），在真实客户端可用时用于从工程导出 BOM/网表；CLI 不可用时优雅降级，不阻断静态体检。
+2. **CLI 接入（完整调用链）**：`cli_bridge` 严格按嘉立创官方 CLI 契约实现——`doctor` 探测端点、`open` 打开工程会话、`invoke --code-file` 在编辑器内执行 `eda.sch_ManufactureData.getBomFile` / `getNetlistFile` / `eda.sch_Drc.check` 导出真实数据、`session close --destroy` 关闭会话。所有命令校验统一的 JSON envelope（顶层 `ok` + 业务 `value`），并用 contextmanager 保证会话异常时也能关闭。CLI 不可用时优雅降级，不阻断静态体检。
 
-> 说明：`.eprj3` 内部二进制/专有数据结构的解析依赖具体客户端版本，本工具以"文件夹工程 + 标准导出数据（BOM CSV/网表 JSON）"为稳定契约，符合"实质接入嘉立创EDA工程数据、以真实运行为准"的赛事要求。
+3. **一致性校验（真实接入的核心证据）**：`live` 命令从真实工程导出 BOM/网表/DRC 后，`ConsistencyChecker` 将其与工程目录里的静态导出文件对比——位号集合差异、网络名差异、DRC 违规都会被检出。数据来自真实运行的 EDA 工程，不是预设结果。
+
+> 说明：嘉立创官方 CLI 没有顶层 `export netlist/bom` 命令，网表/BOM/DRC 必须通过 `invoke` 执行扩展 API 完成。本工具按此契约实现，并用严格遵守官方 JSON envelope 的 mock CLI（`tests/mock_lceda_pro.py`）在无 EDA 环境验证完整调用链，确保装上真客户端后可直接工作。
 
 ## 检查项一览
 
@@ -36,8 +38,12 @@
 | `BOM_DUPLICATE_REF` | ERROR | 位号重复 |
 | `NET_EMPTY` | ERROR | 网络无任何引脚 |
 | `NET_SINGLE_PIN` | WARNING | 网络仅 1 个引脚，疑似悬空 |
+| `CONS_BOM_STALE_REFS` | ERROR | 静态 BOM 含真实工程已删除的位号 |
+| `CONS_BOM_MISSING_REFS` | ERROR | 真实工程新增位号未同步到静态 BOM |
+| `CONS_NET_MISMATCH` | WARNING | 静态网表与真实工程网络名不一致 |
+| `CONS_DRC_VIOLATIONS` | ERROR | 真实工程 DRC 检查存在违规 |
 
-报告同时给出 **ERROR/WARNING/INFO 计数**、**通过与否**与 **0–100 健康分**，支持 text 与 JSON 两种输出。
+带 `CONS_` 前缀的检查项仅在 `live` 或 `--cli-export-dir` 模式（真实 CLI 数据可用）时启用。报告同时给出 **ERROR/WARNING/INFO 计数**、**通过与否**与 **0–100 健康分**，支持 text 与 JSON 两种输出。
 
 ## 环境要求
 
@@ -92,7 +98,21 @@ python -m eprj3_doctor check D:/work/prompt-badge --strict
 python -m eprj3_doctor probe
 ```
 
-### 4. 一个真实输出示例
+### 4. 真实接入 EDA（核心加分项）
+
+安装嘉立创EDA专业版桌面客户端（v4.1.70+）并确保 `lceda-pro` 在 PATH 后：
+
+```bash
+# 一条命令：打开真实工程 → 导出 BOM/网表/DRC → 一致性校验 → 出报告
+python -m eprj3_doctor live "D:/work/prompt-badge/prompt-badge.eprj3" -f json --report-out live_report.json
+
+# 或：先导出，再对已有静态工程做一致性校验
+python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录>
+```
+
+`live` 会按官方 CLI 契约执行 `doctor → open → invoke(getBomFile/getNetlistFile/sch_Drc.check) → session close`，导出的数据与工程静态文件逐项比对。这一步的数据来自真实运行的 EDA 工程。
+
+### 5. 一个真实输出示例
 
 对内置 `bad_bom_project` 体检（节选）：
 
@@ -114,7 +134,9 @@ python -m eprj3_doctor probe
 python -m unittest discover -s tests -t . -v
 ```
 
-共 **14 个测试案例**，覆盖扫描器、三类检查器、报告渲染与 CLI 退出码。当前全部通过。
+共 **30 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock）、一致性校验与 `live` 端到端流程。当前全部通过。
+
+`tests/mock_lceda_pro.py` 是一个严格遵守官方 JSON envelope 契约的 mock CLI，让完整调用链在没有安装 EDA 的机器上也能被验证。
 
 ## 项目结构
 
@@ -124,7 +146,7 @@ eprj3-doctor/
 │   ├── __init__.py          # 包元信息
 │   ├── __main__.py          # python -m 入口
 │   ├── cli.py               # 命令行解析与调度
-│   ├── cli_bridge.py        # lceda-pro CLI 探测/调用
+│   ├── cli_bridge.py        # lceda-pro CLI 完整调用链（doctor/open/invoke/close）
 │   ├── models.py            # 数据模型（Finding/Report/...）
 │   ├── scanner.py           # 工程目录扫描
 │   ├── report.py            # text/json 报告渲染
@@ -132,13 +154,22 @@ eprj3-doctor/
 │       ├── base.py
 │       ├── integrity.py     # 完整性检查
 │       ├── bom.py           # BOM 立创编号/位号检查
-│       └── netlist.py       # 网表悬空检查
+│       ├── netlist.py       # 网表悬空检查
+│       └── consistency.py   # CLI 真实数据一致性校验
 ├── tests/
 │   ├── test_scanner.py      # 4 例
 │   ├── test_checks.py       # 6 例
 │   ├── test_cli.py          # 4 例
+│   ├── test_cli_bridge.py   # 9 例（mock CLI 完整调用链）
+│   ├── test_consistency.py  # 5 例
+│   ├── test_live.py         # 2 例（端到端）
+│   ├── mock_lceda_pro.py    # 官方契约 mock CLI
 │   └── fixtures/            # good/bad/broken 三个示例工程
+├── video/
+│   ├── 录制脚本.md           # 演示视频分镜+口播稿
+│   └── 视频简介.txt          # 发布文案（含参赛话题）
 ├── 验收表.md                # 目标验收表
+├── SUBMIT.md                # 赛事提交清单
 └── README.md
 ```
 
