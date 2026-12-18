@@ -5,12 +5,14 @@
 """
 from .base import Checker
 from .bom import BOMChecker
+from .consistency import ConsistencyChecker
 from .integrity import IntegrityChecker
 from .netlist import NetlistChecker
 
 __all__ = [
     "Checker",
     "BOMChecker",
+    "ConsistencyChecker",
     "IntegrityChecker",
     "NetlistChecker",
 ]
