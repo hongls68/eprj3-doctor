@@ -55,7 +55,7 @@
 
 ## 环境要求
 
-- Python 3.9+（本仓库在 Python 3.13 验证）
+- Python 3.9+（CI 覆盖 3.10 / 3.13，本地在 3.13 验证）
 - 仅标准库；解析 XLSX 时可选 `pip install openpyxl`（不装则自动跳过并提示）
 - 可选：嘉立创EDA专业版桌面客户端 v4.1.70+（用于 CLI 接入）
 
@@ -142,7 +142,7 @@ python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录
 python -m unittest discover -s tests -t . -v
 ```
 
-共 **38 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock）、一致性校验与 `live` 端到端流程。当前全部通过，并由 **GitHub Actions CI**（Python 3.9 / 3.13 双版本矩阵）在每次 push 时自动复跑，CI 中还包含对真实工程 fixture 的体检断言。
+共 **38 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock）、一致性校验与 `live` 端到端流程。当前全部通过，并由 **GitHub Actions CI**（Python 3.10 / 3.13 双版本矩阵）在每次 push 时自动复跑，CI 中还包含对真实工程 fixture 的体检断言。
 
 ## 演示视频与证据
 
@@ -193,7 +193,7 @@ eprj3-doctor/
 │   ├── make_slides.py        # 分镜图生成脚本
 │   ├── captures/             # 真实命令输出素材
 │   └── slides/               # 7 张分镜图
-├── .github/workflows/ci.yml # GitHub Actions CI（3.9/3.13 矩阵 + 真实工程断言）
+├── .github/workflows/ci.yml # GitHub Actions CI（3.10/3.13 矩阵 + 真实工程断言）
 ├── docs/
 │   ├── real_project_report.json # 真实工程体检 JSON 样例
 │   └── demo-real-terminal.mp4  # 真实终端录屏演示
