@@ -1,0 +1,23 @@
+$ python -m eprj3_doctor check tests/fixtures/bad_bom_project
+================================================================
+eprj3-doctor 工程体检报告
+================================================================
+工程目录  : C:\Users\user\WorkBuddy\2026-12-18-09-53-21\eprj3-doctor\tests\fixtures\bad_bom_project
+体检结论  : 未通过 ✗
+健康分    : 51/100
+问题统计  : ERROR=3  WARNING=1  INFO=0
+元信息    : {"cli": {"available": true, "executable": "C:\\Users\\user\\AppData\\Local\\Programs\\easyeda-pro\\easyeda-pro.exe", "version": "4.1.128.eafc08c8", "note": "CLI 可用；bridge 已连接=True。"}}
+----------------------------------------------------------------
+✗ [BOM] BOM_MISSING_LCSC [BOM.csv :: C1]
+    位号 C1 缺少合法立创编号（应为 C+数字，如 C25804）。
+    → 建议: 在嘉立创EDA中为该器件选择立创商城有货的型号，重新导出 BOM。
+✗ [BOM] BOM_MISSING_LCSC [BOM.csv :: U1]
+    位号 U1 缺少合法立创编号（应为 C+数字，如 C25804）。
+    → 建议: 在嘉立创EDA中为该器件选择立创商城有货的型号，重新导出 BOM。
+✗ [BOM] BOM_DUPLICATE_REF [BOM.csv :: R1]
+    位号 R1 在 BOM 中重复出现 2 次，会导致贴装错误。
+    → 建议: 检查重复行，确保每个位号唯一。
+! [NETLIST] NET_SINGLE_PIN [netlist.json :: NC_PIN]
+    网络 NC_PIN 只有 1 个引脚（U1-PA5），疑似悬空。
+    → 建议: 确认是否为测试点/的配置引脚；否则补上连接。
+================================================================

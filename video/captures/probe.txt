@@ -1,0 +1,5 @@
+$ python -m eprj3_doctor probe
+CLI available : True
+executable    : C:\Users\user\AppData\Local\Programs\easyeda-pro\easyeda-pro.exe
+version       : 4.1.128.eafc08c8
+note          : CLI 可用；bridge 已连接=True。

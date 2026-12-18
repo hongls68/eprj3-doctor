@@ -1,0 +1,12 @@
+$ python -m eprj3_doctor check tests/fixtures/good_project
+================================================================
+eprj3-doctor 工程体检报告
+================================================================
+工程目录  : C:\Users\user\WorkBuddy\2026-12-18-09-53-21\eprj3-doctor\tests\fixtures\good_project
+体检结论  : 通过 ✓
+健康分    : 100/100
+问题统计  : ERROR=0  WARNING=0  INFO=0
+元信息    : {"cli": {"available": true, "executable": "C:\\Users\\user\\AppData\\Local\\Programs\\easyeda-pro\\easyeda-pro.exe", "version": "4.1.128.eafc08c8", "note": "CLI 可用；bridge 已连接=True。"}}
+----------------------------------------------------------------
+未发现任何问题，工程体检通过。
+================================================================

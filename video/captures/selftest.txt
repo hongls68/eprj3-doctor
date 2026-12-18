@@ -1,0 +1,4 @@
+$ python -m eprj3_doctor selftest
+good_project  : passed=True, health=100 (期望 passed=True)
+broken_project: passed=False (期望 passed=False)
+SELFTEST OK

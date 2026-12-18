@@ -11,6 +11,10 @@ report.json
 report.txt
 examples/*.json
 
+# 视频渲染中间帧（由 make_video.py 生成，不入库）
+video/_frames/
+video/_check*.png
+
 # 编辑器 / 系统
 .vscode/
 .idea/

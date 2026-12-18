@@ -170,8 +170,14 @@ eprj3-doctor/
 │   ├── mock_lceda_pro.py    # 官方契约 mock CLI
 │   └── fixtures/            # good/bad/broken 三个示例工程
 ├── video/
+│   ├── eprj3-doctor-demo.mp4 # 演示成片（真实命令输出渲染，约50秒）
 │   ├── 录制脚本.md           # 演示视频分镜+口播稿
-│   └── 视频简介.txt          # 发布文案（含参赛话题）
+│   ├── 视频简介.txt          # 发布文案（含参赛话题）
+│   ├── make_video.py         # 成片渲染脚本（PIL+ffmpeg）
+│   ├── capture_outputs.py    # 真实命令输出捕获脚本
+│   ├── make_slides.py        # 分镜图生成脚本
+│   ├── captures/             # 真实命令输出素材
+│   └── slides/               # 7 张分镜图
 ├── 验收表.md                # 目标验收表
 ├── SUBMIT.md                # 赛事提交清单
 └── README.md

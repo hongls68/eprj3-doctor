@@ -1,0 +1,26 @@
+$ python -m eprj3_doctor check tests/fixtures/broken_project
+================================================================
+eprj3-doctor 工程体检报告
+================================================================
+工程目录  : C:\Users\user\WorkBuddy\2026-12-18-09-53-21\eprj3-doctor\tests\fixtures\broken_project
+体检结论  : 未通过 ✗
+健康分    : 75/100
+问题统计  : ERROR=1  WARNING=2  INFO=2
+元信息    : {"cli": {"available": true, "executable": "C:\\Users\\user\\AppData\\Local\\Programs\\easyeda-pro\\easyeda-pro.exe", "version": "4.1.128.eafc08c8", "note": "CLI 可用；bridge 已连接=True。"}}
+----------------------------------------------------------------
+! [INTEGRITY] INT_NO_SCHEMATIC [sch/]
+    未识别到原理图数据文件（.sch/.esch）。
+    → 建议: 检查 sch/ 目录是否存在且包含原理图文件。
+! [INTEGRITY] INT_NO_PCB [pcb/]
+    未识别到 PCB 数据文件（.pcb/.prjpcb）。
+    → 建议: 检查 pcb/ 目录是否存在且包含 PCB 文件。
+i [INTEGRITY] INT_NO_BOM [.]
+    未发现 BOM 导出文件，将跳过立创编号校验。
+    → 建议: 在嘉立创EDA中导出 BOM（CSV/XLSX）后放入工程目录可启用 BOM 检查。
+i [INTEGRITY] INT_NO_NETLIST [.]
+    未发现网表文件，将跳过悬空节点检查。
+    → 建议: 导出网表（.net/.json）后放入工程目录可启用网表检查。
+✗ [INTEGRITY] INT_EMPTY_FILE [empty.eprj3]
+    文件为空，工程数据可能已损坏。
+    → 建议: 重新保存或恢复该文件。
+================================================================
