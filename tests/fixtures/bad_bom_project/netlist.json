@@ -1,0 +1,4 @@
+[
+  {"net":"GND","pins":["U1-GND","C1-2"]},
+  {"net":"NC_PIN","pins":["U1-PA5"]}
+]
