@@ -13,12 +13,12 @@
 | 原创开发，赛事期间新立项 | 项目从本次开发起始，全新仓库 | ✅ |
 | 真实接入嘉立创EDA CLI 或 .eprj3 工程数据 | `cli_bridge.py` 完整 CLI 调用链 + `consistency.py` 一致性校验 + 静态工程扫描 | ✅ |
 | 实际可用，可验证应用价值 | 检出工程损坏/BOM缺陷/网表悬空/DRC违规，附修复建议 | ✅（38 测试佐证） |
-| GitHub 公开仓库 | https://github.com/hongls68/eprj3-doctor （已建仓+推送 8 段连续 commit+49 文件） | ✅ |
+| GitHub 公开仓库 | https://github.com/hongls68/eprj3-doctor （已建仓+连续 commit 推送） | ✅ |
 | 中文 README | `README.md` | ✅ |
-| 目标验收表 | `验收表.md`（12 项可复现验收） | ✅ |
-| 至少 3 个可运行测试案例 | `tests/` 共 38 个案例（远超 3 个） | ✅ |
-| 从启动起连续真实的 Commit 记录 | Git 历史：init → core → test → docs → cli-upgrade | ✅ |
-| 项目演示视频（场景/真实操作/异常处理/完成情况） | `video/eprj3-doctor-demo.mp4` 成片（约50秒，真实命令输出渲染）；`video/录制脚本.md` 分镜+口播稿；`video/视频简介.txt` | ✅ 成片已生成（可选自行录屏增强） |
+| 目标验收表 | `验收表.md`（15 项可复现验收，含真实工程解析项） | ✅ |
+| 至少 3 个可运行测试案例 | `tests/` 共 38 个案例（远超 3 个）+ GitHub Actions CI 自动复跑 | ✅ |
+| 从启动起连续真实的 Commit 记录 | Git 历史：init → core → test → docs → cli-upgrade → real-data → ci/recording | ✅ |
+| 项目演示视频（场景/真实操作/异常处理/完成情况） | `docs/demo-real-terminal.mp4` **真实终端录屏**（46 秒，无任何后期加工）+ `video/eprj3-doctor-demo.mp4` 分镜解说版；`video/录制脚本.md`；`video/视频简介.txt` | ✅ |
 | README 与视频简介保留话题 `#嘉立创EDA AI生态热身赛` | README 第 3 行 + 视频简介 + 本文件 | ✅ |
 | 每人仅报名一次、提交一个项目 | 报名时确认 | ⬜ 需你操作 |
 
@@ -29,8 +29,8 @@
 仓库已建好并完成推送：
 
 - **地址**：https://github.com/hongls68/eprj3-doctor （公开）
-- **提交**：8 段连续 commit（init → core → test → docs → cli-upgrade → …）
-- **文件**：49 个，含全部源码、测试、文档、视频分镜图
+- **提交**：连续 commit（init → core → test → docs → cli-upgrade → real-data → ci/recording → …），持续更新中
+- **文件**：含全部源码、测试、文档、视频素材、CI 配置
 - **验证**：已通过 GitHub API 核对远端 commit 数与文件树，与本地一致
 
 > 说明：本机 git 协议走代理返回 502、直连超时，因此代码是通过 GitHub REST API（Git Data API）逐段重建历史推送的，完整保留了 8 段连续 commit。本地 `push_to_github.sh` 作为备用脚本保留，供网络环境正常时使用。
@@ -52,14 +52,18 @@
 
 ---
 
-## 四、录制并提交演示视频（⬜ 需你操作）
+## 四、提交演示视频（⬜ 发布需你操作，素材已就绪）
 
-1. 照 `video/录制脚本.md` 的 7 个分镜录制（2–4 分钟，不用露脸/专业剪辑）。
-2. 视频必须包含四要素：**使用场景、真实操作过程、异常处理、完成情况**——脚本已逐段覆盖。
-3. 发布到 B站/抖音等平台，简介复制 `video/视频简介.txt`，务必保留 `#嘉立创EDA AI生态热身赛`。
-4. 把视频链接填进赛事提交表单。
+已备好的视频素材（二选一或都传）：
 
-> 分镜 5（真实接入 EDA）是加分核心。没装 EDA 客户端时按脚本里的"降级方案"讲 mock CLI 验证，同样能证明调用链正确。
+1. **`docs/demo-real-terminal.mp4`（推荐主投）**——真实终端录屏：Windows 控制台里真实执行
+   版本自检 → selftest → 坏 BOM 工程检出（异常处理演示）→ 官方教程真实工程 294 器件解析 → 38 项测试全过。
+   无任何剪辑加工，最符合官方"真实操作过程"要求。复录方式：`python video/record_terminal.py`。
+2. `video/eprj3-doctor-demo.mp4`——分镜解说版（场景/操作/异常/完成四要素齐全），`video/录制脚本.md` 为口播稿。
+
+发布步骤：
+1. 上传到 B站，简介复制 `video/视频简介.txt`，务必保留 `#嘉立创EDA AI生态热身赛`。
+2. 把视频链接填进赛事提交表单。
 
 ---
 

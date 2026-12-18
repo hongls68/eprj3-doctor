@@ -1,5 +1,7 @@
 # eprj3-doctor — 嘉立创EDA 工程体检助手
 
+[![CI](https://github.com/hongls68/eprj3-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/hongls68/eprj3-doctor/actions/workflows/ci.yml)
+
 > #嘉立创EDA AI生态热身赛
 
 一个面向嘉立创EDA专业版 `.eprj3` 文件夹工程的**静态体检工具**。它真实扫描工程目录结构、解析导出的 BOM 与网表，在下单前自动揪出三类高频工程事故：工程文件损坏/缺失、BOM 缺立创编号与位号重复、网表悬空节点。零第三方依赖，纯 Python 标准库实现，跨平台。
@@ -140,7 +142,14 @@ python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录
 python -m unittest discover -s tests -t . -v
 ```
 
-共 **38 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock）、一致性校验与 `live` 端到端流程。当前全部通过。
+共 **38 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock）、一致性校验与 `live` 端到端流程。当前全部通过，并由 **GitHub Actions CI**（Python 3.9 / 3.13 双版本矩阵）在每次 push 时自动复跑，CI 中还包含对真实工程 fixture 的体检断言。
+
+## 演示视频与证据
+
+- `docs/demo-real-terminal.mp4` — **真实终端录屏**：在 Windows 控制台里真实执行 selftest / 坏 BOM 检出 / 真实工程解析 / 全量测试，无任何后期加工；
+- `video/eprj3-doctor-demo.mp4` — 分镜解说版（场景、操作、异常处理、完成情况）；
+- `docs/real_project_report.json` — 对官方教程真实四层板工程（294 器件）的体检 JSON 输出，可直接核对；
+- `REAL_DATA.md` — 真实工程数据来源与复现步骤。
 
 `tests/mock_lceda_pro.py` 是一个严格遵守官方 JSON envelope 契约的 mock CLI，让完整调用链在没有安装 EDA 的机器上也能被验证。
 
@@ -184,6 +193,10 @@ eprj3-doctor/
 │   ├── make_slides.py        # 分镜图生成脚本
 │   ├── captures/             # 真实命令输出素材
 │   └── slides/               # 7 张分镜图
+├── .github/workflows/ci.yml # GitHub Actions CI（3.9/3.13 矩阵 + 真实工程断言）
+├── docs/
+│   ├── real_project_report.json # 真实工程体检 JSON 样例
+│   └── demo-real-terminal.mp4  # 真实终端录屏演示
 ├── 验收表.md                # 目标验收表
 ├── SUBMIT.md                # 赛事提交清单
 └── README.md

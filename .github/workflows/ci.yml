@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Version check
+        run: python -m eprj3_doctor --version
+
+      - name: Selftest
+        run: python -m eprj3_doctor selftest
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Check real project fixture
+        run: |
+          python -m eprj3_doctor check tests/fixtures/real_project
+          python -m eprj3_doctor check tests/fixtures/real_project -f json -o ci_report.json
+          python -c "import json; d=json.load(open('ci_report.json')); assert d['passed'], 'real project should pass'; print('real_project report OK, health_score =', d['health_score'])"
