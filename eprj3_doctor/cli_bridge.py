@@ -80,14 +80,29 @@ return {
 
 _JS_BOM = """\
 // 由 eprj3-doctor 生成：导出 BOM CSV 文本（回传，不落盘到工程）
-const bom = await eda.sch_ManufactureData.getBomFile({name}, 'csv');
+// 等待画布一致，避免读到未重建的旧数据；空工程返回 undefined 时优雅返回
+await eda.sch_Document.waitForAllDocsConsistent();
+let bom;
+try {{
+  bom = await eda.sch_ManufactureData.getBomFile({name}, 'csv');
+}} catch (e) {{
+  return {{ bomText: '', size: 0, error: String(e) }};
+}}
+if (!bom) return {{ bomText: '', size: 0, error: 'empty project: getBomFile returned undefined' }};
 const text = await bom.text();
 return {{ bomText: text, size: bom.size }};
 """
 
 _JS_NETLIST = """\
 // 由 eprj3-doctor 生成：导出 Protel2 网表文本
-const f = await eda.sch_ManufactureData.getNetlistFile({name}, 'Protel2');
+await eda.sch_Document.waitForAllDocsConsistent();
+let f;
+try {{
+  f = await eda.sch_ManufactureData.getNetlistFile({name}, 'Protel2');
+}} catch (e) {{
+  return {{ netText: '', name: '', size: 0, error: String(e) }};
+}}
+if (!f) return {{ netText: '', name: '', size: 0, error: 'empty project: getNetlistFile returned undefined' }};
 const txt = await f.text();
 return {{ netText: txt, name: f.name, size: f.size }};
 """
@@ -96,28 +111,56 @@ return {{ netText: txt, name: f.name, size: f.size }};
 class LCedaBridge:
     """封装 lceda-pro CLI 的会话与 invoke 调用。
 
+    国内发行版可执行文件叫 ``lceda-pro``，国际/通用发行版叫 ``easyeda-pro``，
+    二者 CLI 契约一致。resolve_executable() 会依次尝试这些名字及常见安装目录。
+
     Args:
-        executable: CLI 可执行文件名或绝对路径。默认从 PATH 找 lceda-pro。
+        executable: CLI 可执行文件名或绝对路径。默认自动解析。
         timeout: 单个子进程超时（秒）。
     """
 
-    def __init__(self, executable: str | list[str] = "lceda-pro", timeout: int = 120) -> None:
+    # PATH 中的候选命令名
+    CANDIDATE_NAMES = ("lceda-pro", "easyeda-pro")
+    # Windows 下 winget / Inno 安装的常见绝对路径
+    EXTRA_PATHS = (
+        r"C:\Users\{user}\AppData\Local\Programs\easyeda-pro\easyeda-pro.exe",
+        r"C:\Users\{user}\AppData\Local\Programs\lceda-pro\lceda-pro.exe",
+    )
+
+    def __init__(self, executable: str | list[str] | None = None, timeout: int = 120) -> None:
         # 允许传命令列表（如 [sys.executable, mock_script.py]），便于用 mock CLI 验证调用链
-        self.executable = executable
+        self.executable = executable or self.resolve_executable() or "lceda-pro"
         self.timeout = timeout
 
     def _cmd(self, args: list[str]) -> list[str]:
         base = self.executable if isinstance(self.executable, list) else [self.executable]
         return [*base, *args]
 
+    # ---------- 解析 ----------
+    @staticmethod
+    def resolve_executable() -> str | None:
+        """在 PATH 和常见安装目录中解析 CLI 可执行文件。"""
+        for name in LCedaBridge.CANDIDATE_NAMES:
+            found = shutil.which(name)
+            if found:
+                return found
+        # 查常见安装目录（展开 {user}）
+        import os
+        user = os.environ.get("USERNAME", "") or os.environ.get("USER", "")
+        for tmpl in LCedaBridge.EXTRA_PATHS:
+            path = tmpl.format(user=user)
+            if os.path.isfile(path):
+                return path
+        return None
+
     # ---------- 探测 ----------
     @classmethod
-    def detect(cls, name: str = "lceda-pro", timeout: int = 15) -> CLIStatus:
-        exe = shutil.which(name)
+    def detect(cls, name: str | None = None, timeout: int = 15) -> CLIStatus:
+        exe = cls.resolve_executable() if name is None else shutil.which(name)
         if not exe:
             return CLIStatus(
                 available=False,
-                note=f"未在 PATH 中找到 {name}。安装嘉立创EDA专业版桌面客户端 v4.1.70+ 后可启用真实工程导出。",
+                note="未在 PATH 或常见安装目录中找到 lceda-pro/easyeda-pro。安装嘉立创EDA专业版桌面客户端 v4.1.70+ 后可启用真实工程导出。",
             )
         status = CLIStatus(available=True, executable=exe)
         probe = cls(exe, timeout=timeout)

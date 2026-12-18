@@ -45,6 +45,10 @@
 
 带 `CONS_` 前缀的检查项仅在 `live` 或 `--cli-export-dir` 模式（真实 CLI 数据可用）时启用。报告同时给出 **ERROR/WARNING/INFO 计数**、**通过与否**与 **0–100 健康分**，支持 text 与 JSON 两种输出。
 
+### 真实 CLI 验证记录
+
+已在Windows 11 + 嘉立创EDA专业版 4.1.128（winget 安装，可执行文件 `easyeda-pro.exe`）上实测 `doctor → open → invoke(getBomFile/getNetlistFile/sch_Drc.check) → session close` 完整调用链：`doctor` 返回标准 JSON envelope、`open` 返回 sessionId、`invoke --code-file` 成功进入编辑器 API、session 正常关闭。CLI 桥接会自动识别 `lceda-pro` / `easyeda-pro` 两种可执行文件名及常见安装目录（`probe` 可验证）。空工程或非法 .eprj3 会因无有效原理图数据使 BOM/网表导出为空、DRC 拒绝检查，属预期行为；用真实画出的工程即可导出完整数据。
+
 ## 环境要求
 
 - Python 3.9+（本仓库在 Python 3.13 验证）

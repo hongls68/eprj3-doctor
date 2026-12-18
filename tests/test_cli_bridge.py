@@ -18,6 +18,8 @@ from eprj3_doctor.cli_bridge import (
     CLIError,
     LCedaBridge,
     InvokeResult,
+    _JS_BOM,
+    _JS_NETLIST,
 )
 
 MOCK = Path(__file__).resolve().parent / "mock_lceda_pro.py"
@@ -85,6 +87,22 @@ class TestCLIBridge(unittest.TestCase):
         bad = BadBridge(executable="x", timeout=10)
         with self.assertRaises(CLIError):
             bad.export_bom("s")
+
+    def test_js_templates_wait_and_guard_undefined(self) -> None:
+        # 网表/BOM 模板应先等画布一致，并对 undefined 返回值做保护
+        self.assertIn("waitForAllDocsConsistent", _JS_BOM)
+        self.assertIn("waitForAllDocsConsistent", _JS_NETLIST)
+        self.assertIn("if (!bom)", _JS_BOM)
+        self.assertIn("if (!f)", _JS_NETLIST)
+
+    def test_resolve_executable_finds_installed_cli(self) -> None:
+        # 若本机装了 EDA，resolve_executable 应能解析到；否则跳过
+        found = LCedaBridge.resolve_executable()
+        if found:
+            self.assertTrue(Path(found).exists())
+            self.assertTrue(Path(found).name.lower() in ("lceda-pro.exe", "easyeda-pro.exe"))
+        else:
+            self.assertIsNone(found)
 
 
 if __name__ == "__main__":
