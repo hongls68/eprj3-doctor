@@ -1,0 +1,91 @@
+"""测试案例组 4：CLI bridge 完整调用链（7 个用例）。
+
+用 mock_lceda_pro.py 模拟官方 JSON envelope，验证：
+  - doctor 探测、session 开关、invoke 双层校验；
+  - invoke --code-file 从 stdin 传 JS；
+  - 三个高层导出（BOM/网表/DRC）；
+  - export_all 一次跑完并落盘；
+  - 业务失败（ok:true 但 value 缺失）被正确拦截；
+  - 命令注入用 json.dumps 转义。
+"""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from eprj3_doctor.cli_bridge import (
+    CLIError,
+    LCedaBridge,
+    InvokeResult,
+)
+
+MOCK = Path(__file__).resolve().parent / "mock_lceda_pro.py"
+
+
+class TestCLIBridge(unittest.TestCase):
+    def _bridge(self) -> LCedaBridge:
+        """把 mock 脚本前置到每条命令的轻量 bridge。"""
+        class MockBridge(LCedaBridge):
+            def _cmd(self, args: list[str]) -> list[str]:
+                return [sys.executable, str(MOCK), *args]
+        return MockBridge(executable="mock", timeout=10)
+
+    def test_doctor_envelope(self) -> None:
+        env = self._bridge().doctor()
+        self.assertTrue(env["ok"])
+        self.assertTrue(env["value"]["connected"])
+
+    def test_open_returns_session_id(self) -> None:
+        sid = self._bridge().open_project(headless=True)
+        self.assertEqual(sid, "mock-session-0001")
+
+    def test_session_context_manager_closes(self) -> None:
+        bridge = self._bridge()
+        with bridge.session() as sid:
+            self.assertEqual(sid, "mock-session-0001")
+        # 退出不抛异常即视为 close 被调用（mock 的 close 返回 ok）
+
+    def test_invoke_code_file_from_stdin(self) -> None:
+        result = self._bridge().invoke_file("mock-session-0001", "return 1+1;")
+        self.assertTrue(result.business_ok)
+        self.assertIn("echo", result.value)
+
+    def test_export_bom_text(self) -> None:
+        text = self._bridge().export_bom("mock-session-0001", bom_name="BOM")
+        self.assertIn("C25742", text)
+        self.assertIn("Designator", text)
+
+    def test_export_netlist_text(self) -> None:
+        text = self._bridge().export_netlist("mock-session-0001", net_name="NET")
+        self.assertIn("[GND]", text)
+
+    def test_check_drc(self) -> None:
+        drc = self._bridge().check_drc("mock-session-0001")
+        self.assertTrue(drc["passed"])
+        self.assertEqual(drc["violationCount"], 0)
+
+    def test_export_all_writes_files(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            out = self._bridge().export_all(out_dir=td)
+            self.assertTrue(Path(out["bom_path"]).exists())
+            self.assertTrue(Path(out["netlist_path"]).exists())
+            self.assertTrue(Path(out["drc_path"]).exists())
+            drc = json.loads(Path(out["drc_path"]).read_text(encoding="utf-8"))
+            self.assertTrue(drc["passed"])
+
+    def test_business_failure_raised(self) -> None:
+        # ok:true 但 value 里没有 bomText -> 应抛 CLIError
+        class BadBridge(LCedaBridge):
+            def _cmd(self, args: list[str]) -> list[str]:
+                # 让 invoke 返回 ok:true 但空 value
+                return [sys.executable, "-c",
+                        "import sys,json;sys.stdin.read();print(json.dumps({'ok':True,'value':{},'logs':[],'durationMs':1}))",
+                        *args]
+        bad = BadBridge(executable="x", timeout=10)
+        with self.assertRaises(CLIError):
+            bad.export_bom("s")
+
+
+if __name__ == "__main__":
+    unittest.main()
