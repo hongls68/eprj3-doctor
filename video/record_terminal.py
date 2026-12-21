@@ -92,7 +92,7 @@ def main():
     print("开始录屏 ->", OUT)
 
     t0 = time.time()
-    while time.time() - t0 < 240:  # 最长 4 分钟
+    while time.time() - t0 < 420:  # 最长 7 分钟（含 live 导出 + 48 测试）
         if os.path.exists(DONE_FLAG):
             print("done.flag seen at t=%ds" % int(time.time() - t0), flush=True)
             break

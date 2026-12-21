@@ -1,0 +1,14 @@
+{
+  "passed": false,
+  "violationCount": 2,
+  "violations": [
+    {
+      "rule": "ATTRMATCHCODE",
+      "type": "warn"
+    },
+    {
+      "rule": "CHECKFLOATPIN",
+      "type": "warn"
+    }
+  ]
+}

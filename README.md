@@ -24,7 +24,9 @@
 0. **真实原理图解析（核心）**：`SchematicParser` 直接解析 7.5MB 的真实 `.esch2` 原理图，通过 COMPONENT/ATTR 三表关联提取出 **294 个真实器件**（位号 R1/C1/U4…）、**294 个合法立创编号**、**756 条真实连线**、141 个引脚。`SchematicChecker` 据此校验位号、立创编号并输出证据。这条路径不依赖 EDA 登录或 CLI 会话，可复现性最强。复核：`python -m eprj3_doctor check tests/fixtures/real_project`。
 
 1. **静态接入**：`ProjectScanner` 递归遍历真实的 `.eprj3` 文件夹工程，发现入口文件、`sch/`、`pcb/` 数据、BOM 与网表文件，并逐文件读取（`stat` 大小、CSV/JSON 内容）进行分析。
-2. **CLI 接入（完整调用链）**：`cli_bridge` 严格按嘉立创官方 CLI 契约实现——`doctor` 探测端点、`open` 打开工程会话、`invoke --code-file` 在编辑器内执行 `eda.sch_ManufactureData.getBomFile` / `getNetlistFile` / `eda.sch_Drc.check` 导出真实数据、`session close --destroy` 关闭会话。所有命令校验统一的 JSON envelope（顶层 `ok` + 业务 `value`），并用 contextmanager 保证会话异常时也能关闭。CLI 不可用时优雅降级，不阻断静态体检。
+2. **CLI 接入（完整调用链，已实测跑通）**：`cli_bridge` 严格按嘉立创官方 CLI 契约实现——`doctor` 探测端点、`open` 打开工程会话、`invoke --code-file` 在编辑器内执行 `sch_ManufactureData.getBomFile` / `getNetlistFile` / `sch_Drc.check` / `pcb_Drc.check` 导出真实数据、`session close --destroy` 关闭会话。所有命令校验统一的 JSON envelope（顶层 `ok` + 业务 `value`），并用 contextmanager 保证会话异常时也能关闭。CLI 不可用时优雅降级，不阻断静态体检。
+
+   > 跨版本兼容要点（逆向 4.1.128 客户端确认）：国内版专业版（`lceda-pro.exe`）的 invoke 沙箱不注入 `eda` 全局名，完整 API 树挂在渲染进程 `window._EXTAPI_ROOT_` 上；海外版（`easyeda-pro.exe`）则注入 `eda`。桥接代码以 `globalThis.window._EXTAPI_ROOT_ || eda` 双兜底解析 API 根，两个版本通吃。
 
 3. **一致性校验（真实接入的核心证据）**：`live` 命令从真实工程导出 BOM/网表/DRC 后，`ConsistencyChecker` 将其与工程目录里的静态导出文件对比——位号集合差异、网络名差异、DRC 违规都会被检出。数据来自真实运行的 EDA 工程，不是预设结果。
 
@@ -49,9 +51,22 @@
 
 带 `CONS_` 前缀的检查项仅在 `live` 或 `--cli-export-dir` 模式（真实 CLI 数据可用）时启用。报告同时给出 **ERROR/WARNING/INFO 计数**、**通过与否**与 **0–100 健康分**，支持 text 与 JSON 两种输出。
 
-### 真实 CLI 验证记录
+### 真实 CLI 验证记录（端到端已跑通）
 
-已在Windows 11 + 嘉立创EDA专业版 4.1.128（winget 安装，可执行文件 `easyeda-pro.exe`）上实测 `doctor → open → invoke(getBomFile/getNetlistFile/sch_Drc.check) → session close` 完整调用链：`doctor` 返回标准 JSON envelope、`open` 返回 sessionId、`invoke --code-file` 成功进入编辑器 API、session 正常关闭。CLI 桥接会自动识别 `lceda-pro` / `easyeda-pro` 两种可执行文件名及常见安装目录（`probe` 可验证）。空工程或非法 .eprj3 会因无有效原理图数据使 BOM/网表导出为空、DRC 拒绝检查，属预期行为；用真实画出的工程即可导出完整数据。
+已在 Windows 11 + 嘉立创EDA专业版 4.1.128 上**端到端实测** `live` 命令：`doctor → open → invoke(getBomFile/getNetlistFile/sch_Drc.check/pcb_Drc.check) → session close` 全链路，从真实 294 器件工程导出：
+
+- `BOM.cli.csv` / `BOM.cli.xlsx` — 真实 BOM（含立创编号 C45783 等）；
+- `netlist.cli.net` — 约 1MB 真实 JLCEDA 网表；
+- `DRC.cli.json` — 原理图 DRC（检出 2 处真实违规：ATTRMATCHCODE、CHECKFLOATPIN 浮空引脚警告）；
+- `PCB-DRC.cli.json` — PCB DRC（检出 1 类真实问题：PCB 与原理图网表不一致）。
+
+工具如实报告"未通过（健康分 82）"——这是**真实设计问题**，不是工具缺陷。产物已随仓库提交在 `docs/live_export/`，可现场复现：
+
+```bash
+python -m eprj3_doctor live tests/fixtures/real_project/prompt-badge-4layer.eprj3 -o docs/live_export
+```
+
+> 运行模式说明（4.1.128 实测）：**半离线模式（HALF_OFFLINE）下无需登录即可本地导出** BOM/网表/DRC（`sys_Environment.getUserInfo()` 返回占位账号 `LCSC` 即未登录哨兵值）；**完全离线模式（FULL_OFFLINE）下工程树不加载**，导出必空，`live` 会以退出码 3 快速失败并指引切换到半离线/在线模式。CLI 桥接自动识别 `lceda-pro` / `easyeda-pro` 两种可执行文件（`probe` 可验证）。
 
 ## 环境要求
 
@@ -113,11 +128,10 @@ python -m eprj3_doctor loginstate D:/work/prompt-badge/prompt-badge.eprj3
 python -m eprj3_doctor loginstate D:/work/prompt-badge/prompt-badge.eprj3 --wait 180
 ```
 
-> 实测结论（4.1.128）：编辑器加载 workspace/工程有两个前置条件——
-> **运行模式不能为"完全离线模式"**（齿轮设置 → 运行模式 → 在线），且**需登录嘉立创账号**；
-> 不满足时 `dmt_Project.getCurrentProjectInfo` / `dmt_Workspace.getCurrentWorkspaceInfo` 均为空，
-> BOM/网表导出必然为空。`live` 命令会先做状态预检，条件不满足时以退出码 3 快速失败并给出指引，
-> 不会导出一堆空文件。一键真实导出演示：`video/live_demo.bat`。
+> 实测结论（4.1.128）：`loginstate` 会报告运行模式（半离线/完全离线）、账号状态（未登录时显示占位账号 LCSC）、
+> 工程加载情况。**半离线模式下未登录也能本地导出 BOM/网表/DRC**；完全离线模式下工程树不加载、导出必空。
+> `live` 命令会先做状态预检，条件不满足时以退出码 3 快速失败并给出指引，不会导出一堆空文件。
+> 一键真实导出演示：`video/live_demo.bat`。
 
 ### 4. 真实接入 EDA（核心加分项）
 
@@ -131,7 +145,7 @@ python -m eprj3_doctor live "D:/work/prompt-badge/prompt-badge.eprj3" -f json --
 python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录>
 ```
 
-`live` 会先预检登录/加载状态（未登录时退出码 3 并给指引；`--wait-login 120` 可等待登录），再按官方 CLI 契约执行 `doctor → open → invoke(getBomFile/getNetlistFile/sch_Drc.check) → session close`，导出的数据与工程静态文件逐项比对。这一步的数据来自真实运行的 EDA 工程。
+`live` 会先预检编辑器运行模式/工程加载状态（完全离线模式下退出码 3 并给指引），再按官方 CLI 契约执行 `doctor → open → invoke(BOM/网表/原理图DRC/PCB DRC) → session close`，导出的数据与工程静态文件逐项比对。这一步的数据来自真实运行的 EDA 工程，`docs/live_export/` 里就是真实导出产物。
 
 ### 5. 一个真实输出示例
 
@@ -155,12 +169,13 @@ python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录
 python -m unittest discover -s tests -t . -v
 ```
 
-共 **44 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock）、一致性校验、`live` 端到端流程与登录态预检（含"未登录快速失败"路径）。当前全部通过，并由 **GitHub Actions CI**（Python 3.10 / 3.13 双版本矩阵）在每次 push 时自动复跑，CI 中还包含对真实工程 fixture 的体检断言。
+共 **48 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock，含 XLSX/PCB DRC/双版本 API 根兜底）、一致性校验、`live` 端到端流程与编辑器状态预检。当前全部通过，并由 **GitHub Actions CI**（Python 3.10 / 3.13 双版本矩阵）在每次 push 时自动复跑，CI 中还包含对真实工程 fixture 的体检断言。
 
 ## 演示视频与证据
 
-- `docs/demo-real-terminal.mp4` — **真实终端录屏**：在 Windows 控制台里真实执行 selftest / 坏 BOM 检出 / 真实工程解析 / 全量测试，无任何后期加工；
+- `docs/demo-real-terminal.mp4` — **真实终端录屏**：在 Windows 控制台里真实执行 selftest / 坏 BOM 检出 / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 全量测试，无任何后期加工；
 - `video/eprj3-doctor-demo.mp4` — 分镜解说版（场景、操作、异常处理、完成情况）；
+- `docs/live_export/` — **`live` 命令从真实 EDA 工程导出的 BOM/网表/DRC 产物**（含真实立创编号与真实 DRC 违规记录）；
 - `docs/real_project_report.json` — 对官方教程真实四层板工程（294 器件）的体检 JSON 输出，可直接核对；
 - `REAL_DATA.md` — 真实工程数据来源与复现步骤。
 
@@ -190,11 +205,11 @@ eprj3-doctor/
 │   ├── test_scanner.py      # 5 例
 │   ├── test_checks.py       # 6 例
 │   ├── test_cli.py          # 4 例
-│   ├── test_cli_bridge.py   # 11 例（mock CLI 完整调用链）
+│   ├── test_cli_bridge.py   # 15 例（mock CLI 完整调用链 + 双版本 API 根）
 │   ├── test_consistency.py  # 5 例
 │   ├── test_live.py         # 2 例（端到端）
 │   ├── test_schematic.py    # 5 例（真实工程解析）
-│   ├── test_loginstate.py   # 6 例（登录态预检与未登录快速失败）
+│   ├── test_loginstate.py   # 6 例（编辑器状态预检与快速失败）
 │   ├── mock_lceda_pro.py    # 官方契约 mock CLI（含未登录模拟开关）
 │   └── fixtures/            # good/bad/broken + real_project（真实294器件工程）
 ├── REAL_DATA.md             # 真实工程数据说明（证据与复现）
@@ -213,6 +228,7 @@ eprj3-doctor/
 ├── .github/workflows/ci.yml # GitHub Actions CI（3.10/3.13 矩阵 + 真实工程断言）
 ├── docs/
 │   ├── real_project_report.json # 真实工程体检 JSON 样例
+│   ├── live_export/             # live 命令真实导出产物（BOM/网表/DRC）
 │   └── demo-real-terminal.mp4  # 真实终端录屏演示
 ├── 验收表.md                # 目标验收表
 ├── SUBMIT.md                # 赛事提交清单

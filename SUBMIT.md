@@ -11,14 +11,14 @@
 | 要求（官方原文要点） | 交付物 | 状态 |
 |---|---|---|
 | 原创开发，赛事期间新立项 | 项目从本次开发起始，全新仓库 | ✅ |
-| 真实接入嘉立创EDA CLI 或 .eprj3 工程数据 | `cli_bridge.py` 完整 CLI 调用链 + `consistency.py` 一致性校验 + 静态工程扫描 | ✅ |
-| 实际可用，可验证应用价值 | 检出工程损坏/BOM缺陷/网表悬空/DRC违规，附修复建议；未登录 EDA 时快速失败并给指引（退出码 3） | ✅（44 测试佐证） |
+| 真实接入嘉立创EDA CLI 或 .eprj3 工程数据 | `cli_bridge.py` 完整 CLI 调用链（**已端到端实测跑通**，产物在 `docs/live_export/`）+ `consistency.py` 一致性校验 + 静态工程扫描 | ✅ |
+| 实际可用，可验证应用价值 | 检出工程损坏/BOM缺陷/网表悬空/DRC违规，附修复建议；live 真实导出已检出真实设计问题（2 处 DRC 违规 + 网表不一致） | ✅（48 测试佐证） |
 | GitHub 公开仓库 | https://github.com/hongls68/eprj3-doctor （已建仓+连续 commit 推送） | ✅ |
 | 中文 README | `README.md` | ✅ |
-| 目标验收表 | `验收表.md`（15 项可复现验收，含真实工程解析项） | ✅ |
-| 至少 3 个可运行测试案例 | `tests/` 共 44 个案例（远超 3 个）+ GitHub Actions CI 自动复跑 | ✅ |
+| 目标验收表 | `验收表.md`（17 项可复现验收，含真实工程解析与 live 真实导出项） | ✅ |
+| 至少 3 个可运行测试案例 | `tests/` 共 48 个案例（远超 3 个）+ GitHub Actions CI 自动复跑 | ✅ |
 | 从启动起连续真实的 Commit 记录 | Git 历史：init → core → test → docs → cli-upgrade → real-data → ci/recording | ✅ |
-| 项目演示视频（场景/真实操作/异常处理/完成情况） | `docs/demo-real-terminal.mp4` **真实终端录屏**（46 秒，无任何后期加工）+ `video/eprj3-doctor-demo.mp4` 分镜解说版；`video/录制脚本.md`；`video/视频简介.txt` | ✅ |
+| 项目演示视频（场景/真实操作/异常处理/完成情况） | `docs/demo-real-terminal.mp4` **真实终端录屏**（含 live 真实导出 BOM/网表/DRC 全程，无任何后期加工）+ `video/eprj3-doctor-demo.mp4` 分镜解说版；`video/录制脚本.md`；`video/视频简介.txt` | ✅ |
 | README 与视频简介保留话题 `#嘉立创EDA AI生态热身赛` | README 第 3 行 + 视频简介 + 本文件 | ✅ |
 | 每人仅报名一次、提交一个项目 | 报名时确认 | ⬜ 需你操作 |
 
@@ -56,11 +56,11 @@
 
 已备好的视频素材（二选一或都传）：
 
-1. **`docs/demo-real-terminal.mp4`（推荐主投）**——真实终端录屏（63 秒）：Windows 控制台里真实执行
+1. **`docs/demo-real-terminal.mp4`（推荐主投）**——真实终端录屏：Windows 控制台里真实执行
    版本自检 → selftest → 坏 BOM 工程检出（异常处理演示）→ 官方教程真实工程 294 器件解析 →
-   EDA 登录态诊断（未登录时退出码 3 + 指引，异常处理演示）→ 44 项测试全过。
-   无任何剪辑加工，最符合官方"真实操作过程"要求。复录方式：`python video/record_terminal.py`。
-   登录后另跑 `video/live_demo.bat` 可录制真实 BOM/网表/DRC 导出全程。
+   EDA 编辑器状态诊断（半离线免登录）→ **live 真实导出 BOM/网表/DRC**（真实立创编号 + 真实 DRC 违规检出）→
+   48 项测试全过。无任何剪辑加工，最符合官方"真实操作过程"要求。复录方式：`python video/record_terminal.py`。
+   一键复现真实导出：`video/live_demo.bat`。
 2. `video/eprj3-doctor-demo.mp4`——分镜解说版（场景/操作/异常/完成四要素齐全），`video/录制脚本.md` 为口播稿。
 
 发布步骤：
