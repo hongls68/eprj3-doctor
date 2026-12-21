@@ -104,6 +104,41 @@ class TestCLIBridge(unittest.TestCase):
         else:
             self.assertIsNone(found)
 
+    # ---- 国内版 LCEDA Pro 真机实测新增能力（2026-12）----
+
+    def test_js_root_preamble_covers_both_editions(self) -> None:
+        # 跨版本 API 根解析：国内版 window._EXTAPI_ROOT_ + 海外版 eda 兜底
+        from eprj3_doctor.cli_bridge import _JS_ROOT
+        self.assertIn("_EXTAPI_ROOT_", _JS_ROOT)
+        self.assertIn("eda", _JS_ROOT)
+        self.assertIn("globalThis", _JS_ROOT)
+
+    def test_open_schematic_returns_tab(self) -> None:
+        info = self._bridge().open_schematic("mock-session-0001")
+        self.assertTrue(info["opened"])
+        self.assertEqual(info["projectName"], "mock-project")
+
+    def test_state_reports_mode_and_account(self) -> None:
+        state = self._bridge().check_state("mock-session-0001")
+        self.assertEqual(state["mode"], "half_offline")
+        self.assertEqual(state["username"], "LCSC")
+        self.assertFalse(state["loggedIn"])  # LCSC 是未登录占位账号
+        self.assertEqual(state["projectName"], "mock-project")
+
+    def test_export_all_includes_xlsx_and_pcb_drc(self) -> None:
+        import base64 as b64
+        with tempfile.TemporaryDirectory() as td:
+            out = self._bridge().export_all(out_dir=td)
+            self.assertEqual(out.get("skipped"), [])
+            # xlsx 是合法 base64 解码后的二进制
+            xlsx = Path(out["bom_xlsx_path"]).read_bytes()
+            self.assertTrue(len(xlsx) > 0)
+            self.assertIn(b"mock", xlsx)
+            # PCB DRC 报告落盘且业务通过
+            pcb = json.loads(Path(out["pcb_drc_path"]).read_text(encoding="utf-8"))
+            self.assertTrue(pcb["passed"])
+            self.assertEqual(pcb["categoryCount"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

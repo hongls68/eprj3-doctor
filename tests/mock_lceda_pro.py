@@ -5,10 +5,13 @@
 的完整调用链（doctor / open / invoke --code-file / session close）是否正确。
 
 它不是真的 EDA，只是把入参记录下来、按脚本内容返回对应的假数据。
+分支识别依据 eprj3-doctor JS 模板里的唯一标记注释（eprj3-*）。
 """
 from __future__ import annotations
 
+import base64
 import json
+import os
 import sys
 
 SID = "mock-session-0001"
@@ -32,7 +35,7 @@ def main() -> int:
     if sub == "doctor":
         print(json.dumps(envelope(True, {
             "endpoint": "mockEndpoint", "connected": True,
-            "bridgeVersion": "mock-4.1.118", "versionMatch": True,
+            "bridgeVersion": "mock-4.1.128", "versionMatch": True,
             "resultChannel": "mock",
         })))
         return 0
@@ -66,17 +69,33 @@ def main() -> int:
                 with open(path, encoding="utf-8") as fh:
                     code = fh.read()
 
-        # 依据脚本里的 API 调用返回对应假数据
-        if "getReadyState" in code:
-            # 环境变量 MOCK_NOT_LOGGED_IN=1 模拟"未登录→工程未加载"
-            import os
-            if os.environ.get("MOCK_NOT_LOGGED_IN") == "1":
-                value = {"ready": {}, "hasProject": False,
-                         "hasWorkspace": False, "loaded": False}
+        not_logged_in = os.environ.get("MOCK_NOT_LOGGED_IN") == "1"
+
+        # 依据脚本里的唯一标记注释返回对应假数据（顺序：先特异后泛化）
+        if "eprj3-state-probe" in code:
+            if not_logged_in:
+                # 模拟完全离线/未登录：工程树不加载
+                value = {
+                    "ready": None, "hasProject": False, "hasWorkspace": False,
+                    "loaded": False, "mode": "offline", "loggedIn": False,
+                    "username": "LCSC", "projectName": None,
+                }
             else:
-                value = {"ready": {"state": "ready"}, "hasProject": True,
-                         "hasWorkspace": True, "loaded": True}
-        elif "getBomFile" in code:
+                value = {
+                    "ready": "ready", "hasProject": True, "hasWorkspace": True,
+                    "loaded": True, "mode": "half_offline", "loggedIn": False,
+                    "username": "LCSC", "projectName": "mock-project",
+                }
+        elif "eprj3-open-sch" in code:
+            value = {"opened": "mock-page-uuid@mock-proj", "projectName": "mock-project",
+                     "pcbUuid": "mock-pcb-uuid"}
+        elif "eprj3-open-pcb" in code:
+            value = {"opened": "mock-pcb-uuid@mock-proj"}
+        elif "eprj3-bom-xlsx" in code:
+            payload = b"No.\tQuantity\tComment\n1\t1\tmock\n"
+            value = {"base64": base64.b64encode(payload).decode("ascii"),
+                     "size": len(payload), "name": "BOM.xlsx"}
+        elif "eprj3-bom-csv" in code:
             value = {
                 "bomText": (
                     "No.\tQuantity\tComment\tDesignator\tFootprint\tSupplier Part\n"
@@ -87,13 +106,15 @@ def main() -> int:
                 ),
                 "size": 123,
             }
-        elif "getNetlistFile" in code:
+        elif "eprj3-netlist" in code:
             value = {
                 "netText": "[GND]\nU1-GND C1-2 R2-2\n[3V3]\nU1-VDD C1-1 R1-1\n[LED_ANODE]\nR1-2 U1-PA0\n",
-                "name": "NET.net",
+                "name": "NET.enet",
                 "size": 88,
             }
-        elif "sch_Drc.check" in code:
+        elif "eprj3-pcb-drc" in code:
+            value = {"passed": True, "categoryCount": 0, "detail": []}
+        elif "eprj3-sch-drc" in code:
             value = {"passed": True, "violationCount": 0, "violations": []}
         else:
             value = {"echo": code[:80]}

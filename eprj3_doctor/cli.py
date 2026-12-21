@@ -118,12 +118,14 @@ def cmd_live(args: argparse.Namespace) -> int:
         return 2
     if not state.get("loaded"):
         print("错误：EDA 编辑器未加载 workspace/工程。", file=sys.stderr)
-        print("      常见原因：① 客户端处于\"完全离线模式\"（设置→运行模式→切为在线）；", file=sys.stderr)
-        print("                ② 未登录嘉立创账号（未登录时工程树不会加载，导出为空）。", file=sys.stderr)
-        print("      处理：切换在线模式并登录后打开工程重试；", file=sys.stderr)
-        print("            或加 --wait-login 120 在命令等待期间完成切换/登录。", file=sys.stderr)
+        print("      典型原因：客户端处于\"完全离线模式\"（Full Offline）。", file=sys.stderr)
+        print("      处理：设置(I) → 运行模式 切为半离线/在线后重试；", file=sys.stderr)
+        print("            或加 --wait-login 120 在命令等待期间完成切换。", file=sys.stderr)
         print("            状态诊断可单独运行: python -m eprj3_doctor loginstate <工程.eprj3>", file=sys.stderr)
         return 3
+    if not state.get("loggedIn"):
+        print("[i] 当前未登录嘉立创账号（占位账号 LCSC）。", file=sys.stderr)
+        print("    半离线模式下本地导出 BOM/网表/DRC 不受影响；在线协作/下单需登录。", file=sys.stderr)
 
     try:
         print("[1/3] 从真实工程导出 BOM/网表/DRC ...", file=sys.stderr)
@@ -169,16 +171,22 @@ def cmd_loginstate(args: argparse.Namespace) -> int:
         print(f"错误：状态探测失败: {exc}", file=sys.stderr)
         return 2
 
+    mode = state.get("mode")
+    mode_label = {"online": "在线", "half_offline": "半离线", "offline": "完全离线"}.get(mode, mode or "未知")
+    print(f"运行模式   : {mode_label}")
+    print(f"账号状态   : {'已登录: ' + str(state.get('username')) if state.get('loggedIn') else '未登录（占位账号 LCSC）'}")
     print(f"工程加载   : {'是' if state.get('loaded') else '否'}")
-    print(f"当前工程   : {'已加载' if state.get('hasProject') else '未加载'}")
+    print(f"当前工程   : {state.get('projectName') or ('已加载' if state.get('hasProject') else '未加载')}")
     print(f"工作区     : {'已加载' if state.get('hasWorkspace') else '未加载'}")
     if args.wait:
         print(f"等待耗时   : {state.get('waitedSeconds', 0)}s")
     if state.get("loaded"):
-        print("结论       : 编辑器已就绪，可以直接运行 live 命令导出真实 BOM/网表/DRC。")
+        note = "" if state.get("loggedIn") else "（半离线模式下未登录也可本地导出 BOM/网表/DRC）"
+        print(f"结论       : 编辑器已就绪，可以直接运行 live 命令导出真实数据{note}。")
         return 0
-    print("结论       : 编辑器未加载工程——通常是**完全离线模式**或**未登录嘉立创账号**。")
-    print("             处理：客户端右上角齿轮 → 运行模式切为在线 → 登录并打开工程后重试。")
+    print("结论       : 编辑器未加载工程——典型原因是**完全离线模式**（Full Offline）。")
+    print("             处理：客户端 设置(I) → 运行模式 切为半离线/在线后重试；")
+    print("                   或加 --wait 120 在命令等待期间完成切换。")
     return 3
 
 

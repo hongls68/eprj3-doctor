@@ -8,6 +8,20 @@
     invoke 的 ok:true 只代表 JS 跑起来，业务成功还要看 value；
   - 脚本自己 open 的 session，结束要用 session close --destroy 关掉。
 
+跨版本 API 路由（2026-12 真机实测，国内版 LCEDA Pro 4.1.128）：
+  - 海外版 EasyEDA Pro 的 invoke 沙箱直接暴露 ``eda`` 命名空间；
+  - 国内版嘉立创EDA专业版的 invoke 沙箱**不注入** API 全局名，
+    但渲染进程 ``window._EXTAPI_ROOT_`` 上挂有全部 API
+    （dmt_*/sch_*/pcb_*/sys_*/lib_* 共 90+ 命名空间）；
+  - 因此所有 JS 模板统一用 ``__EDA__`` 解析根对象，两个版本通吃；
+  - 国内版半离线模式（HALF_OFFLINE）**无需登录**即可本地导出
+    BOM/网表/DRC——工程树正常加载，导出 API 全部可用；
+  - BOM/网表 API 作用于**当前激活的原理图图页**，导出前必须
+    openDocument + waitForDocumentReady；PCB DRC 同理要先开 PCB；
+  - CLI open 的会话调用 sys_FileSystem.saveFileToFileSystem 不受
+    路径白名单限制（官方 doc 明确），但本桥接统一走 invoke 回传
+    文本/base64 由 Python 落盘，便于 mock 测试与跨平台。
+
 设计原则：
   1. 只读探测，不修改用户工程文件（导出文件写到独立的 out 目录）；
   2. CLI 不可用时优雅降级，不阻断静态体检；
@@ -16,6 +30,7 @@
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -65,66 +80,164 @@ class InvokeResult:
         return self.ok and not self.error
 
 
-# JS 模板：与官方文档示例一一对应，路径/名称用 json 转义注入，避免注入问题
-_JS_DRC = """\
-// 由 eprj3-doctor 生成：原理图 DRC 检查
-await eda.sch_Document.save();
-await eda.sch_Document.waitForAllDocsConsistent();
-const verbose = await eda.sch_Drc.check(true, false, true);
-const passed = await eda.sch_Drc.check(true, false, false);
+# ---------------------------------------------------------------------------
+# JS 模板
+# 所有模板以 _JS_ROOT 开头解析 API 根对象（跨海外版/国内版），
+# 之后一律通过 __EDA__ 访问 API，不依赖裸全局名。
+# ---------------------------------------------------------------------------
+
+_JS_ROOT = """\
+// eprj3-doctor: 跨版本 API 根解析
+// 国内版 LCEDA Pro 沙箱不注入 API 全局名，但 window._EXTAPI_ROOT_ 有全部 API；
+// 海外版 EasyEDA Pro 沙箱直接暴露 eda。两者都兜不住时退回 globalThis。
+const __EDA__ = (globalThis.window && globalThis.window._EXTAPI_ROOT_)
+  || (function () { try { return eda; } catch (e) { return null; } })()
+  || globalThis;
+"""
+
+# 原理图 DRC：先等文档一致（海外版 API，国内版可能不存在，容错），再严格检查
+_JS_DRC = _JS_ROOT + """\
+// eprj3-sch-drc: 原理图 DRC 检查（作用于当前激活图页）
+try { await __EDA__.sch_Document.waitForAllDocsConsistent(); } catch (e) {}
+const verbose = await __EDA__.sch_Drc.check(true, false, true);
+const passed = await __EDA__.sch_Drc.check(true, false, false);
 return {
   passed: passed,
-  violationCount: verbose.length,
-  violations: verbose.map(function(v){ return {rule: v.rule, type: v.type}; })
+  violationCount: Array.isArray(verbose) ? verbose.length : -1,
+  violations: Array.isArray(verbose)
+    ? verbose.map(function(v){ return {rule: v.rule, type: v.type}; })
+    : []
 };
 """
 
-_JS_BOM = """\
-// 由 eprj3-doctor 生成：导出 BOM CSV 文本（回传，不落盘到工程）
-// 等待画布一致，避免读到未重建的旧数据；空工程返回 undefined 时优雅返回
-await eda.sch_Document.waitForAllDocsConsistent();
-let bom;
-try {{
-  bom = await eda.sch_ManufactureData.getBomFile({name}, 'csv');
-}} catch (e) {{
-  return {{ bomText: '', size: 0, error: String(e) }};
-}}
-if (!bom) return {{ bomText: '', size: 0, error: 'empty project: getBomFile returned undefined' }};
-const text = await bom.text();
-return {{ bomText: text, size: bom.size }};
-"""
-
-# 实测 API（4.1.128 原型链探测确认存在）：
-#   eda.dmt_Project.getReadyState / getCurrentProjectInfo
-#   eda.dmt_Workspace.getCurrentWorkspaceInfo
-# 未登录嘉立创账号时编辑器不加载任何 workspace/工程，三者均为空对象。
-_JS_STATE = """\
-// 由 eprj3-doctor 生成：探测编辑器登录/工程加载状态
-const isEmpty = function(o){ return !o || typeof o !== 'object' || Object.keys(o).length === 0; };
-let ready = null, proj = null, ws = null;
-try { ready = eda.dmt_Project.getReadyState(); } catch (e) {}
-try { proj = eda.dmt_Project.getCurrentProjectInfo(); } catch (e) {}
-try { ws = eda.dmt_Workspace.getCurrentWorkspaceInfo(); } catch (e) {}
+# PCB DRC：作用于当前激活 PCB 文档（需先 open_pcb）
+_JS_DRC_PCB = _JS_ROOT + """\
+// eprj3-pcb-drc: PCB DRC 检查（作用于当前激活 PCB）
+const verbose = await __EDA__.pcb_Drc.check(true, false, true);
+const passed = await __EDA__.pcb_Drc.check(true, false, false);
 return {
-  ready: ready || null,
-  hasProject: !isEmpty(proj),
-  hasWorkspace: !isEmpty(ws),
-  loaded: !isEmpty(proj) || !isEmpty(ws)
+  passed: passed,
+  categoryCount: Array.isArray(verbose) ? verbose.length : -1,
+  detail: verbose
 };
 """
 
-_JS_NETLIST = """\
-// 由 eprj3-doctor 生成：导出 Protel2 网表文本
-await eda.sch_Document.waitForAllDocsConsistent();
+# BOM CSV：回传文本，不落盘到工程
+_JS_BOM = _JS_ROOT + """\
+// eprj3-bom-csv: 导出 BOM CSV 文本（作用于当前激活原理图图页）
+try { await __EDA__.sch_Document.waitForAllDocsConsistent(); } catch (e) {}
+let bom;
+try {
+  bom = await __EDA__.sch_ManufactureData.getBomFile(@@NAME@@, 'csv');
+} catch (e) {
+  return { bomText: '', size: 0, error: String(e) };
+}
+if (!bom) return { bomText: '', size: 0, error: 'empty project: getBomFile returned undefined' };
+const text = await bom.text();
+return { bomText: text, size: bom.size };
+"""
+
+# BOM XLSX：二进制走 base64 回传
+_JS_BOM_XLSX = _JS_ROOT + """\
+// eprj3-bom-xlsx: 导出 BOM XLSX（base64 回传）
 let f;
-try {{
-  f = await eda.sch_ManufactureData.getNetlistFile({name}, 'Protel2');
-}} catch (e) {{
-  return {{ netText: '', name: '', size: 0, error: String(e) }};
-}}
-if (!f) return {{ netText: '', name: '', size: 0, error: 'empty project: getNetlistFile returned undefined' }};
+try {
+  f = await __EDA__.sch_ManufactureData.getBomFile(@@NAME@@, 'xlsx');
+} catch (e) {
+  return { base64: '', size: 0, error: String(e) };
+}
+if (!f) return { base64: '', size: 0, error: 'empty project: getBomFile(xlsx) returned undefined' };
+const buf = await f.arrayBuffer();
+const bytes = new Uint8Array(buf);
+let bin = '';
+for (let i = 0; i < bytes.length; i += 8192) {
+  bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+}
+return { base64: btoa(bin), size: f.size, name: f.name };
+"""
+
+# 网表：默认 JLCEDA 类型（.enet，机器可读 JSON）；文本回传
+_JS_NETLIST = _JS_ROOT + """\
+// eprj3-netlist: 导出网表（默认 JLCEDA/.enet 格式）
+try { await __EDA__.sch_Document.waitForAllDocsConsistent(); } catch (e) {}
+let f;
+try {
+  f = await __EDA__.sch_ManufactureData.getNetlistFile(@@NAME@@);
+} catch (e) {
+  return { netText: '', name: '', size: 0, error: String(e) };
+}
+if (!f) return { netText: '', name: '', size: 0, error: 'empty project: getNetlistFile returned undefined' };
 const txt = await f.text();
-return {{ netText: txt, name: f.name, size: f.size }};
+return { netText: txt, name: f.name, size: f.size };
+"""
+
+# 状态探测：运行模式 + 账号 + 工程加载（国内版实测字段）
+_JS_STATE = _JS_ROOT + """\
+// eprj3-state-probe: 探测运行模式/账号/工程加载状态
+const out = {
+  ready: null, hasProject: false, hasWorkspace: false, loaded: false,
+  mode: null, loggedIn: null, username: null, projectName: null
+};
+try {
+  const E = __EDA__.sys_Environment;
+  if (E) {
+    out.mode = E.isOnlineMode() ? 'online'
+      : (E.isHalfOfflineMode() ? 'half_offline'
+      : (E.isOfflineMode() ? 'offline' : 'unknown'));
+    const u = E.getUserInfo();
+    out.username = (u && u.username) || null;
+    // 未登录时客户端用 "LCSC" 作为占位用户名（app.js 实测）
+    out.loggedIn = !!out.username && out.username !== 'LCSC';
+  }
+} catch (e) { out.envError = String(e); }
+try { out.ready = await __EDA__.dmt_Project.getReadyState(); } catch (e) {}
+try {
+  const p = await __EDA__.dmt_Project.getCurrentProjectInfo();
+  out.hasProject = !!(p && p.uuid);
+  out.projectName = (p && p.friendlyName) || null;
+} catch (e) {}
+try {
+  const w = await __EDA__.dmt_Workspace.getCurrentWorkspaceInfo();
+  out.hasWorkspace = !!(w && Object.keys(w).length);
+} catch (e) {}
+out.loaded = out.hasProject || out.ready === 'ready';
+return out;
+"""
+
+# 打开原理图首页：BOM/网表/DRC 的前置条件（API 作用于当前激活图页）
+_JS_OPEN_SCH = _JS_ROOT + """\
+// eprj3-open-sch: 打开当前工程的第一个原理图图页并等待就绪
+try { await __EDA__.dmt_Project.waitForReady(); } catch (e) {}
+const proj = await __EDA__.dmt_Project.getCurrentProjectInfo();
+if (!proj || !proj.uuid) return { opened: null, error: 'no current project' };
+let schUuid = null, pcbUuid = null;
+for (const item of (proj.data || [])) {
+  if (item && item.itemType === 'Board') {
+    if (!schUuid && item.schematic) schUuid = item.schematic.uuid;
+    if (!pcbUuid && item.pcb) pcbUuid = item.pcb.uuid;
+  }
+}
+if (!schUuid) return { opened: null, error: 'no schematic in project', pcbUuid: pcbUuid };
+const sch = await __EDA__.dmt_Schematic.getSchematicInfo(schUuid);
+const pages = (sch && sch.page) || [];
+if (!pages.length) return { opened: null, error: 'schematic has no pages', pcbUuid: pcbUuid };
+const tabId = await __EDA__.dmt_EditorControl.openDocument(pages[0].uuid);
+await __EDA__.dmt_EditorControl.waitForDocumentReady(tabId || pages[0].uuid, 60000);
+return { opened: tabId || pages[0].uuid, projectName: proj.friendlyName, pcbUuid: pcbUuid };
+"""
+
+# 打开 PCB：PCB DRC 的前置条件
+_JS_OPEN_PCB = _JS_ROOT + """\
+// eprj3-open-pcb: 打开当前工程的第一个 PCB 文档并等待就绪
+const proj = await __EDA__.dmt_Project.getCurrentProjectInfo();
+let pcbUuid = null;
+for (const item of ((proj && proj.data) || [])) {
+  if (item && item.itemType === 'Board' && item.pcb) { pcbUuid = item.pcb.uuid; break; }
+}
+if (!pcbUuid) return { opened: null, error: 'no pcb in project' };
+const tabId = await __EDA__.dmt_EditorControl.openDocument(pcbUuid);
+await __EDA__.dmt_EditorControl.waitForDocumentReady(tabId || pcbUuid, 120000);
+return { opened: tabId || pcbUuid };
 """
 
 
@@ -141,13 +254,15 @@ class LCedaBridge:
 
     # PATH 中的候选命令名
     CANDIDATE_NAMES = ("lceda-pro", "easyeda-pro")
-    # Windows 下 winget / Inno 安装的常见绝对路径
+    # Windows 下 winget / Inno / 机器级安装的常见绝对路径
     EXTRA_PATHS = (
         r"C:\Users\{user}\AppData\Local\Programs\easyeda-pro\easyeda-pro.exe",
         r"C:\Users\{user}\AppData\Local\Programs\lceda-pro\lceda-pro.exe",
+        r"C:\Program Files\lceda-pro\lceda-pro.exe",
+        r"C:\Program Files\EasyEDA-Pro\easyeda-pro.exe",
     )
 
-    def __init__(self, executable: str | list[str] | None = None, timeout: int = 120) -> None:
+    def __init__(self, executable: str | list[str] | None = None, timeout: int = 180) -> None:
         # 允许传命令列表（如 [sys.executable, mock_script.py]），便于用 mock CLI 验证调用链
         self.executable = executable or self.resolve_executable() or "lceda-pro"
         self.timeout = timeout
@@ -165,7 +280,6 @@ class LCedaBridge:
             if found:
                 return found
         # 查常见安装目录（展开 {user}）
-        import os
         user = os.environ.get("USERNAME", "") or os.environ.get("USER", "")
         for tmpl in LCedaBridge.EXTRA_PATHS:
             path = tmpl.format(user=user)
@@ -235,10 +349,15 @@ class LCedaBridge:
 
     def open_project(self, eprj3_path: str | os.PathLike[str] | None = None,
                      headless: bool = True) -> str:
-        """打开会话，返回 sessionId。路径用正斜杠，避免 Windows 反斜杠问题。"""
+        """打开会话，返回 sessionId。
+
+        路径必须绝对化 + 正斜杠：headless 渲染进程的工作目录与 CLI 不同，
+        相对路径会静默加载失败（工程树永远 notLoaded，真机实测踩坑）。
+        """
         args = ["open"]
         if eprj3_path is not None:
-            normalized = str(eprj3_path).replace("\\", "/")
+            absolute = Path(eprj3_path).expanduser().resolve()
+            normalized = str(absolute).replace("\\", "/")
             args += ["--path", normalized]
         if headless:
             args += ["--headless", "true"]
@@ -322,25 +441,68 @@ class LCedaBridge:
         value = env.get("value")
         return InvokeResult(ok=ok, value=value, error=error, raw=env)
 
-    # ---------- 高层：三个真实导出 ----------
+    # ---------- 高层：文档打开 ----------
+    def open_schematic(self, session_id: str) -> dict[str, Any]:
+        """打开工程第一个原理图图页（BOM/网表/原理图 DRC 的前置条件）。"""
+        result = self.invoke_file(session_id, _JS_OPEN_SCH, timeout_ms=90000)
+        if not result.business_ok:
+            raise CLIError(f"打开原理图失败: {result.error or result.raw}")
+        value = result.value
+        if not isinstance(value, dict):
+            raise CLIError(f"打开原理图 value 非对象: {value}")
+        if not value.get("opened"):
+            raise CLIError(f"打开原理图失败: {value.get('error', value)}")
+        return value
+
+    def open_pcb(self, session_id: str) -> dict[str, Any]:
+        """打开工程第一个 PCB 文档（PCB DRC 的前置条件）。"""
+        result = self.invoke_file(session_id, _JS_OPEN_PCB, timeout_ms=150000)
+        if not result.business_ok:
+            raise CLIError(f"打开 PCB 失败: {result.error or result.raw}")
+        value = result.value
+        if not isinstance(value, dict):
+            raise CLIError(f"打开 PCB value 非对象: {value}")
+        if not value.get("opened"):
+            raise CLIError(f"打开 PCB 失败: {value.get('error', value)}")
+        return value
+
+    # ---------- 高层：真实导出 ----------
     def export_bom(self, session_id: str, bom_name: str = "BOM") -> str:
         """导出 BOM CSV 文本。业务失败（ok:true 但 value 缺失）会抛错。"""
-        code = _JS_BOM.format(name=json.dumps(bom_name))
+        code = _JS_BOM.replace('@@NAME@@', json.dumps(bom_name))
         result = self.invoke_file(session_id, code)
         if not result.business_ok:
             raise CLIError(f"导出 BOM 失败: {result.error or result.raw}")
         value = result.value or {}
+        if value.get("error"):
+            raise CLIError(f"导出 BOM 业务失败: {value['error']}")
         text = value.get("bomText")
         if not isinstance(text, str):
             raise CLIError(f"导出 BOM 业务成功但无 bomText: {value}")
         return text
 
+    def export_bom_xlsx(self, session_id: str, bom_name: str = "BOM") -> bytes:
+        """导出 BOM XLSX 二进制（base64 回传后解码）。"""
+        code = _JS_BOM_XLSX.replace('@@NAME@@', json.dumps(bom_name))
+        result = self.invoke_file(session_id, code)
+        if not result.business_ok:
+            raise CLIError(f"导出 BOM xlsx 失败: {result.error or result.raw}")
+        value = result.value or {}
+        if value.get("error"):
+            raise CLIError(f"导出 BOM xlsx 业务失败: {value['error']}")
+        b64 = value.get("base64")
+        if not isinstance(b64, str) or not b64:
+            raise CLIError(f"导出 BOM xlsx 业务成功但无 base64: {value}")
+        return base64.b64decode(b64)
+
     def export_netlist(self, session_id: str, net_name: str = "NET") -> str:
-        code = _JS_NETLIST.format(name=json.dumps(net_name))
+        code = _JS_NETLIST.replace('@@NAME@@', json.dumps(net_name))
         result = self.invoke_file(session_id, code)
         if not result.business_ok:
             raise CLIError(f"导出网表失败: {result.error or result.raw}")
         value = result.value or {}
+        if value.get("error"):
+            raise CLIError(f"导出网表业务失败: {value['error']}")
         text = value.get("netText")
         if not isinstance(text, str):
             raise CLIError(f"导出网表业务成功但无 netText: {value}")
@@ -355,13 +517,26 @@ class LCedaBridge:
             raise CLIError(f"DRC 业务成功但 value 非对象: {value}")
         return value
 
+    def check_pcb_drc(self, session_id: str) -> dict[str, Any]:
+        result = self.invoke_file(session_id, _JS_DRC_PCB, timeout_ms=180000)
+        if not result.business_ok:
+            raise CLIError(f"PCB DRC 检查失败: {result.error or result.raw}")
+        value = result.value
+        if not isinstance(value, dict):
+            raise CLIError(f"PCB DRC value 非对象: {value}")
+        return value
+
     # ---------- 高层：登录/加载状态预检 ----------
     def check_state(self, session_id: str) -> dict[str, Any]:
-        """探测会话中编辑器的工程加载状态。
+        """探测会话中编辑器的运行模式/账号/工程加载状态。
 
-        返回 {ready, hasProject, hasWorkspace, loaded}。
-        ``loaded=False`` 通常意味着**未登录嘉立创账号**——此时编辑器
-        不加载 workspace/工程，BOM/网表导出必然为空。
+        返回 {ready, hasProject, hasWorkspace, loaded, mode, loggedIn,
+        username, projectName}。
+
+        - ``loaded=False``：工程树未加载（典型原因：完全离线模式），
+          BOM/网表导出必然为空；
+        - ``loggedIn=False``：未登录嘉立创账号（用户名为占位 "LCSC"）。
+          国内版半离线模式下未登录也可本地导出，但在线协作/下单不可用。
         """
         result = self.invoke_file(session_id, _JS_STATE)
         if not result.business_ok:
@@ -373,16 +548,22 @@ class LCedaBridge:
 
     def preflight(self, eprj3_path: str | os.PathLike[str] | None = None,
                   wait_seconds: int = 0,
-                  headless: bool = True) -> dict[str, Any]:
-        """打开会话探测登录/加载状态；``wait_seconds>0`` 时每 3 秒轮询等待。
+                  headless: bool = True,
+                  grace_seconds: int = 30) -> dict[str, Any]:
+        """打开会话探测登录/加载状态。
 
-        用于 ``live`` 命令的前置检查：未登录时快速失败并给出明确指引，
+        open 之后工程树加载需要数秒（headless 实测 5~10s），因此先内置
+        ``grace_seconds``（默认 30s）宽限轮询；仍未加载再按
+        ``wait_seconds`` 继续等（覆盖用户切模式/登录的人工操作时间）。
+
+        用于 ``live`` 命令的前置检查：未加载时快速失败并给出明确指引，
         而不是导出一堆空文件。
         """
         with self.session(eprj3_path, headless=headless) as sid:
             state = self.check_state(sid)
             waited = 0
-            while not state.get("loaded") and waited < wait_seconds:
+            budget = max(grace_seconds, 0) + max(wait_seconds, 0)
+            while not state.get("loaded") and waited < budget:
                 time.sleep(3)
                 waited += 3
                 state = self.check_state(sid)
@@ -391,33 +572,89 @@ class LCedaBridge:
 
     # ---------- 高层：一次跑完 ----------
     def export_all(self, eprj3_path: str | os.PathLike[str] | None = None,
-                   out_dir: str | os.PathLike[str] | None = None) -> dict[str, Any]:
-        """打开会话 → 导出 BOM/网表/DRC → 落盘到 out_dir → 关闭会话。
+                   out_dir: str | os.PathLike[str] | None = None,
+                   headless: bool = True) -> dict[str, Any]:
+        """打开会话 → 开图页 → 导出 BOM(csv+xlsx)/网表/原理图 DRC/PCB DRC
+        → 落盘到 out_dir → 关闭会话。
 
-        返回 {bom_path, netlist_path, drc_path, drc}，均为真实 CLI 产物。
+        返回 {bom_path, bom_xlsx_path, netlist_path, drc_path,
+        pcb_drc_path, drc, pcb_drc, skipped}，均为真实 CLI 产物。
+        xlsx 与 PCB DRC 属增强项：失败时记入 skipped 而不阻断主流程
+        （mock 环境/老版本客户端下自动降级）。
         """
         outdir = Path(out_dir) if out_dir else Path(tempfile.mkdtemp(prefix="eprj3-doctor-"))
         outdir.mkdir(parents=True, exist_ok=True)
 
         bom_path = outdir / "BOM.cli.csv"
+        bom_xlsx_path = outdir / "BOM.cli.xlsx"
         net_path = outdir / "netlist.cli.net"
         drc_path = outdir / "DRC.cli.json"
+        pcb_drc_path = outdir / "PCB-DRC.cli.json"
 
-        with self.session(eprj3_path) as sid:
+        skipped: list[str] = []
+        drc: dict[str, Any] = {}
+        pcb_drc: dict[str, Any] | None = None
+
+        with self.session(eprj3_path, headless=headless) as sid:
+            # 前置 1：等工程树加载（open 后需数秒，真机实测 headless 5~10s；
+            # 不等就跑，openDocument 会静默失败，后续 DRC 报 doctype(-1)）
+            state = self.check_state(sid)
+            waited = 0
+            while not state.get("loaded") and waited < 45:
+                time.sleep(3)
+                waited += 3
+                state = self.check_state(sid)
+            if not state.get("loaded"):
+                raise CLIError("工程树未加载（等待 45s 超时）——检查客户端运行模式是否为完全离线")
+
+            # 前置 2：打开原理图图页（API 作用于当前激活图页）
+            try:
+                self.open_schematic(sid)
+            except CLIError as exc:
+                skipped.append(f"open_schematic: {exc}")
+
             bom_text = self.export_bom(sid)
+
             net_text = self.export_netlist(sid)
+
             drc = self.check_drc(sid)
+
+            # 增强项 1：BOM xlsx
+            bom_xlsx: bytes | None = None
+            try:
+                bom_xlsx = self.export_bom_xlsx(sid)
+            except CLIError as exc:
+                skipped.append(f"bom_xlsx: {exc}")
+
+            # 增强项 2：PCB DRC（开 PCB → 检查）
+            try:
+                self.open_pcb(sid)
+                pcb_drc = self.check_pcb_drc(sid)
+            except CLIError as exc:
+                skipped.append(f"pcb_drc: {exc}")
 
         bom_path.write_text(bom_text, encoding="utf-8")
         net_path.write_text(net_text, encoding="utf-8")
         drc_path.write_text(json.dumps(drc, ensure_ascii=False, indent=2), encoding="utf-8")
+        if bom_xlsx is not None:
+            bom_xlsx_path.write_bytes(bom_xlsx)
+        if pcb_drc is not None:
+            pcb_drc_path.write_text(
+                json.dumps(pcb_drc, ensure_ascii=False, indent=2), encoding="utf-8")
 
-        return {
+        result: dict[str, Any] = {
             "bom_path": str(bom_path),
             "netlist_path": str(net_path),
             "drc_path": str(drc_path),
             "drc": drc,
+            "skipped": skipped,
         }
+        if bom_xlsx is not None:
+            result["bom_xlsx_path"] = str(bom_xlsx_path)
+        if pcb_drc is not None:
+            result["pcb_drc_path"] = str(pcb_drc_path)
+            result["pcb_drc"] = pcb_drc
+        return result
 
 
 def probe_help(name: str = "lceda-pro", timeout: int = 20) -> tuple[bool, str]:
