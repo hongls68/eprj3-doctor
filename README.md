@@ -42,6 +42,7 @@
 | `INT_NO_PCB` | WARNING | 未识别到 PCB 数据 |
 | `BOM_MISSING_LCSC` | ERROR | 器件缺少合法立创编号（C+数字） |
 | `BOM_DUPLICATE_REF` | ERROR | 位号重复 |
+| `BOM_BAD_REF_FORMAT` | WARNING | 位号不符合常规格式（字母前缀+数字，如 R1/C23/U1A；兼容逗号合并位号） |
 | `NET_EMPTY` | ERROR | 网络无任何引脚 |
 | `NET_SINGLE_PIN` | WARNING | 网络仅 1 个引脚，疑似悬空 |
 | `CONS_BOM_STALE_REFS` | ERROR | 静态 BOM 含真实工程已删除的位号 |

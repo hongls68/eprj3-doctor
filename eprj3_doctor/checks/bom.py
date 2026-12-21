@@ -4,7 +4,7 @@
 重点检查：
   - 每行器件是否填写合法立创编号（C + 数字）；
   - 位号是否重复（重复位号会导致贴装错误）；
-  - 位号格式是否合法。
+  - 位号格式是否合法（BOM_BAD_REF_FORMAT，兼容 'C1,C3' 合并位号单元格）。
 
 支持常见中英文列名自动映射，兼容嘉立创不同版本的 BOM 导出。
 """
@@ -79,6 +79,21 @@ class BOMChecker(Checker):
                         message=f"位号 {ref} 在 BOM 中重复出现 {cnt} 次，会导致贴装错误。",
                         location=f"{rel} :: {ref}",
                         suggestion="检查重复行，确保每个位号唯一。",
+                    ))
+
+            # 位号格式检查：字母前缀+数字（可带后缀），如 R1、C23、U1A
+            for item in items:
+                bad = item.bad_ref_tokens
+                if bad:
+                    findings.append(Finding(
+                        severity=Severity.WARNING,
+                        code="BOM_BAD_REF_FORMAT",
+                        message=(
+                            f"位号 {item.ref} 不符合常规格式（字母前缀+数字，如 R1、C23、U1A），"
+                            f"可疑片段：{bad[0]}。"
+                        ),
+                        location=f"{rel} :: {item.ref}",
+                        suggestion="核对原理图位号命名，避免中文、纯数字或特殊符号；合并位号请用逗号分隔。",
                     ))
 
             # 无法识别任何行

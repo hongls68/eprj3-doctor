@@ -5,9 +5,13 @@
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
+
+# 常规位号格式：字母前缀 + 数字，可带后缀（如 R1、C23、U1A、LED12）
+REF_TOKEN_PATTERN = re.compile(r"[A-Za-z]{1,4}\d{1,5}[A-Za-z]?")
 
 
 class Severity(str, Enum):
@@ -51,8 +55,17 @@ class BOMItem:
     @property
     def has_lcsc(self) -> bool:
         """是否填写了看起来合法的立创编号。"""
-        import re
         return bool(re.fullmatch(r"C\d{3,10}", self.lcsc.strip(), re.IGNORECASE))
+
+    @property
+    def ref_tokens(self) -> list[str]:
+        """把位号单元格拆成独立位号（兼容 'C1,C3,C15' 这类合并写法）。"""
+        return [t for t in re.split(r"[,，;；、\s]+", self.ref.strip()) if t]
+
+    @property
+    def bad_ref_tokens(self) -> list[str]:
+        """不符合常规位号格式（字母前缀+数字，可带后缀）的片段。"""
+        return [t for t in self.ref_tokens if not REF_TOKEN_PATTERN.fullmatch(t)]
 
 
 @dataclass
