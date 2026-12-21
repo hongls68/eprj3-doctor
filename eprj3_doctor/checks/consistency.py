@@ -150,7 +150,8 @@ class ConsistencyChecker(Checker):
     def _bom_refs(path: Path) -> set[str]:
         refs: set[str] = set()
         try:
-            sample = path.open("r", encoding="utf-8-sig", newline="").read(4096)
+            with path.open("r", encoding="utf-8-sig", newline="") as fh:
+                sample = fh.read(4096)
         except (OSError, UnicodeDecodeError):
             return refs
         # 自动嗅探分隔符：CLI 官方导出用 tab，静态 BOM 可能是逗号
