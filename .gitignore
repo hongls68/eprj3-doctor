@@ -25,3 +25,6 @@ video/_check*.png
 .idea/
 .DS_Store
 Thumbs.db
+
+# WorkBuddy 会话目录
+.workbuddy/
