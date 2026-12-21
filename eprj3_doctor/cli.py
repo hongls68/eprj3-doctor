@@ -118,9 +118,10 @@ def cmd_live(args: argparse.Namespace) -> int:
         return 2
     if not state.get("loaded"):
         print("错误：EDA 编辑器未加载 workspace/工程。", file=sys.stderr)
-        print("      常见原因：未登录嘉立创账号（未登录时工程树不会加载，导出为空）。", file=sys.stderr)
-        print("      处理：在嘉立创EDA专业版客户端登录账号、打开工程后重试；", file=sys.stderr)
-        print("            或加 --wait-login 120 在命令等待期间完成登录。", file=sys.stderr)
+        print("      常见原因：① 客户端处于\"完全离线模式\"（设置→运行模式→切为在线）；", file=sys.stderr)
+        print("                ② 未登录嘉立创账号（未登录时工程树不会加载，导出为空）。", file=sys.stderr)
+        print("      处理：切换在线模式并登录后打开工程重试；", file=sys.stderr)
+        print("            或加 --wait-login 120 在命令等待期间完成切换/登录。", file=sys.stderr)
         print("            状态诊断可单独运行: python -m eprj3_doctor loginstate <工程.eprj3>", file=sys.stderr)
         return 3
 
@@ -176,8 +177,8 @@ def cmd_loginstate(args: argparse.Namespace) -> int:
     if state.get("loaded"):
         print("结论       : 编辑器已就绪，可以直接运行 live 命令导出真实 BOM/网表/DRC。")
         return 0
-    print("结论       : 编辑器未加载工程——通常因为**未登录嘉立创账号**。")
-    print("             请在嘉立创EDA专业版客户端登录并打开工程后重试。")
+    print("结论       : 编辑器未加载工程——通常是**完全离线模式**或**未登录嘉立创账号**。")
+    print("             处理：客户端右上角齿轮 → 运行模式切为在线 → 登录并打开工程后重试。")
     return 3
 
 

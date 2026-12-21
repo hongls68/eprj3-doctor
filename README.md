@@ -113,9 +113,10 @@ python -m eprj3_doctor loginstate D:/work/prompt-badge/prompt-badge.eprj3
 python -m eprj3_doctor loginstate D:/work/prompt-badge/prompt-badge.eprj3 --wait 180
 ```
 
-> 实测结论（4.1.128）：未登录嘉立创账号时编辑器不加载 workspace/工程
-> （`dmt_Project.getCurrentProjectInfo` / `dmt_Workspace.getCurrentWorkspaceInfo` 均为空），
-> 此时 BOM/网表导出必然为空。`live` 命令会先做状态预检，未登录时以退出码 3 快速失败并给出指引，
+> 实测结论（4.1.128）：编辑器加载 workspace/工程有两个前置条件——
+> **运行模式不能为"完全离线模式"**（齿轮设置 → 运行模式 → 在线），且**需登录嘉立创账号**；
+> 不满足时 `dmt_Project.getCurrentProjectInfo` / `dmt_Workspace.getCurrentWorkspaceInfo` 均为空，
+> BOM/网表导出必然为空。`live` 命令会先做状态预检，条件不满足时以退出码 3 快速失败并给出指引，
 > 不会导出一堆空文件。一键真实导出演示：`video/live_demo.bat`。
 
 ### 4. 真实接入 EDA（核心加分项）

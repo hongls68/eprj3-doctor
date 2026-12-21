@@ -57,9 +57,12 @@ i [SCHEMATIC] SCH_REAL_DATA [sch/Schematic1/P1.esch2]
    完整调用链，已在 Windows 11 + EDA 专业版 4.1.128 上实测跑通
    （`probe` 显示 CLI available=True，bridge 已连接=True）。
 
-   说明：EDA 客户端的工程树/工作区需要登录嘉立创账号才能加载。
+   说明：EDA 客户端的工程树/工作区加载有两个前置条件（实测确认）：
+   **① 运行模式不能是"完全离线模式"**（离线模式下工程树不加载，
+   即使画布上能看到已打开的 PCB；切换入口：右上角齿轮 → 运行模式 → 在线）；
+   **② 需要登录嘉立创账号**。
    这一结论来自对 4.1.128 客户端的**实测 API 探测**（原型链枚举 + 实调）：
-   未登录时 `eda.dmt_Project.getReadyState()`、`getCurrentProjectInfo()`、
+   不满足前置条件时 `eda.dmt_Project.getReadyState()`、`getCurrentProjectInfo()`、
    `eda.dmt_Workspace.getCurrentWorkspaceInfo()` 全部返回空对象，
    `waitForReady` 始终不就绪，BOM/网表导出必然为空。
 
