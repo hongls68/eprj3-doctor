@@ -56,9 +56,11 @@
 
 已备好的视频素材（二选一或都传）：
 
-1. **`docs/demo-real-terminal.mp4`（推荐主投）**——真实终端录屏：Windows 控制台里真实执行
-   版本自检 → selftest → 坏 BOM 工程检出（异常处理演示）→ 官方教程真实工程 294 器件解析 → 38 项测试全过。
+1. **`docs/demo-real-terminal.mp4`（推荐主投）**——真实终端录屏（63 秒）：Windows 控制台里真实执行
+   版本自检 → selftest → 坏 BOM 工程检出（异常处理演示）→ 官方教程真实工程 294 器件解析 →
+   EDA 登录态诊断（未登录时退出码 3 + 指引，异常处理演示）→ 44 项测试全过。
    无任何剪辑加工，最符合官方"真实操作过程"要求。复录方式：`python video/record_terminal.py`。
+   登录后另跑 `video/live_demo.bat` 可录制真实 BOM/网表/DRC 导出全程。
 2. `video/eprj3-doctor-demo.mp4`——分镜解说版（场景/操作/异常/完成四要素齐全），`video/录制脚本.md` 为口播稿。
 
 发布步骤：
