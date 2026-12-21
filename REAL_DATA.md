@@ -57,10 +57,19 @@ i [SCHEMATIC] SCH_REAL_DATA [sch/Schematic1/P1.esch2]
    完整调用链，已在 Windows 11 + EDA 专业版 4.1.128 上实测跑通
    （`probe` 显示 CLI available=True，bridge 已连接=True）。
 
-   说明：EDA 客户端的工程树/工作区需要登录嘉立创账号才能加载，
-   未登录时 `open --path` 只能启动空编辑器，`waitForReady=false`。
-   因此 CLI 导出真实 BOM/网表需在登录状态下进行；这也正是路径 1
-   （直接解析）存在的意义——让工具在未登录环境也能做真实数据体检。
+   说明：EDA 客户端的工程树/工作区需要登录嘉立创账号才能加载。
+   这一结论来自对 4.1.128 客户端的**实测 API 探测**（原型链枚举 + 实调）：
+   未登录时 `eda.dmt_Project.getReadyState()`、`getCurrentProjectInfo()`、
+   `eda.dmt_Workspace.getCurrentWorkspaceInfo()` 全部返回空对象，
+   `waitForReady` 始终不就绪，BOM/网表导出必然为空。
+
+   因此本项目做了两件事：
+   - `loginstate` 子命令 + `live` 前置预检：未登录时以退出码 3 快速失败
+     并给出明确指引（而不是导出一堆空文件假装成功），支持 `--wait` 等待登录；
+   - 路径 1（直接解析）作为不依赖登录的主力路径，未登录环境也能真实体检。
+
+   登录后一键真实导出演示：`video/live_demo.bat`
+   （预检 → `live` 导出 BOM/网表/DRC 到 `docs/live_export/` → 一致性校验）。
 
 ## 四、对比：假工程 vs 真工程
 
@@ -68,8 +77,9 @@ i [SCHEMATIC] SCH_REAL_DATA [sch/Schematic1/P1.esch2]
   轻量合成工程，用于单元测试覆盖各类问题分支（快、确定性强）。
 - `tests/fixtures/real_project`：**真实工程**，用于证明真实数据接入能力。
 
-测试套件共 **38 个用例**，其中 `test_schematic.py` 的 5 个用例专门验证
-真实工程解析（294 器件、立创编号、位号、连线统计）。全部通过。
+测试套件共 **44 个用例**，其中 `test_schematic.py` 的 5 个用例专门验证
+真实工程解析（294 器件、立创编号、位号、连线统计），`test_loginstate.py`
+的 6 个用例验证登录态预检与未登录快速失败。全部通过。
 
 ## 五、结论
 

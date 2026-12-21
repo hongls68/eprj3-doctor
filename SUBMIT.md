@@ -12,11 +12,11 @@
 |---|---|---|
 | 原创开发，赛事期间新立项 | 项目从本次开发起始，全新仓库 | ✅ |
 | 真实接入嘉立创EDA CLI 或 .eprj3 工程数据 | `cli_bridge.py` 完整 CLI 调用链 + `consistency.py` 一致性校验 + 静态工程扫描 | ✅ |
-| 实际可用，可验证应用价值 | 检出工程损坏/BOM缺陷/网表悬空/DRC违规，附修复建议 | ✅（38 测试佐证） |
+| 实际可用，可验证应用价值 | 检出工程损坏/BOM缺陷/网表悬空/DRC违规，附修复建议；未登录 EDA 时快速失败并给指引（退出码 3） | ✅（44 测试佐证） |
 | GitHub 公开仓库 | https://github.com/hongls68/eprj3-doctor （已建仓+连续 commit 推送） | ✅ |
 | 中文 README | `README.md` | ✅ |
 | 目标验收表 | `验收表.md`（15 项可复现验收，含真实工程解析项） | ✅ |
-| 至少 3 个可运行测试案例 | `tests/` 共 38 个案例（远超 3 个）+ GitHub Actions CI 自动复跑 | ✅ |
+| 至少 3 个可运行测试案例 | `tests/` 共 44 个案例（远超 3 个）+ GitHub Actions CI 自动复跑 | ✅ |
 | 从启动起连续真实的 Commit 记录 | Git 历史：init → core → test → docs → cli-upgrade → real-data → ci/recording | ✅ |
 | 项目演示视频（场景/真实操作/异常处理/完成情况） | `docs/demo-real-terminal.mp4` **真实终端录屏**（46 秒，无任何后期加工）+ `video/eprj3-doctor-demo.mp4` 分镜解说版；`video/录制脚本.md`；`video/视频简介.txt` | ✅ |
 | README 与视频简介保留话题 `#嘉立创EDA AI生态热身赛` | README 第 3 行 + 视频简介 + 本文件 | ✅ |

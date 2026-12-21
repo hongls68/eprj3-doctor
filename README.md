@@ -98,13 +98,25 @@ python -m eprj3_doctor check D:/work/prompt-badge -f json -o report.json
 python -m eprj3_doctor check D:/work/prompt-badge --strict
 ```
 
-退出码语义：`0` = 体检通过；`1` = 存在 ERROR（或 `--strict` 下有 WARNING）；`2` = `probe` 未发现 CLI。
+退出码语义：`0` = 体检通过；`1` = 存在 ERROR（或 `--strict` 下有 WARNING）；`2` = `probe` 未发现 CLI；`3` = `live`/`loginstate` 检测到编辑器未登录/未加载工程。
 
-### 3. 探测 CLI
+### 3. 探测 CLI 与登录态
 
 ```bash
+# CLI 是否可用
 python -m eprj3_doctor probe
+
+# 编辑器登录/工程加载状态（live 的前置条件）
+python -m eprj3_doctor loginstate D:/work/prompt-badge/prompt-badge.eprj3
+
+# 等待登录（每 3 秒轮询，最长 180 秒）——适合"先跑命令、再去客户端扫码登录"
+python -m eprj3_doctor loginstate D:/work/prompt-badge/prompt-badge.eprj3 --wait 180
 ```
+
+> 实测结论（4.1.128）：未登录嘉立创账号时编辑器不加载 workspace/工程
+> （`dmt_Project.getCurrentProjectInfo` / `dmt_Workspace.getCurrentWorkspaceInfo` 均为空），
+> 此时 BOM/网表导出必然为空。`live` 命令会先做状态预检，未登录时以退出码 3 快速失败并给出指引，
+> 不会导出一堆空文件。一键真实导出演示：`video/live_demo.bat`。
 
 ### 4. 真实接入 EDA（核心加分项）
 
@@ -118,7 +130,7 @@ python -m eprj3_doctor live "D:/work/prompt-badge/prompt-badge.eprj3" -f json --
 python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录>
 ```
 
-`live` 会按官方 CLI 契约执行 `doctor → open → invoke(getBomFile/getNetlistFile/sch_Drc.check) → session close`，导出的数据与工程静态文件逐项比对。这一步的数据来自真实运行的 EDA 工程。
+`live` 会先预检登录/加载状态（未登录时退出码 3 并给指引；`--wait-login 120` 可等待登录），再按官方 CLI 契约执行 `doctor → open → invoke(getBomFile/getNetlistFile/sch_Drc.check) → session close`，导出的数据与工程静态文件逐项比对。这一步的数据来自真实运行的 EDA 工程。
 
 ### 5. 一个真实输出示例
 
@@ -142,7 +154,7 @@ python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录
 python -m unittest discover -s tests -t . -v
 ```
 
-共 **38 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock）、一致性校验与 `live` 端到端流程。当前全部通过，并由 **GitHub Actions CI**（Python 3.10 / 3.13 双版本矩阵）在每次 push 时自动复跑，CI 中还包含对真实工程 fixture 的体检断言。
+共 **44 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock）、一致性校验、`live` 端到端流程与登录态预检（含"未登录快速失败"路径）。当前全部通过，并由 **GitHub Actions CI**（Python 3.10 / 3.13 双版本矩阵）在每次 push 时自动复跑，CI 中还包含对真实工程 fixture 的体检断言。
 
 ## 演示视频与证据
 
@@ -181,7 +193,8 @@ eprj3-doctor/
 │   ├── test_consistency.py  # 5 例
 │   ├── test_live.py         # 2 例（端到端）
 │   ├── test_schematic.py    # 5 例（真实工程解析）
-│   ├── mock_lceda_pro.py    # 官方契约 mock CLI
+│   ├── test_loginstate.py   # 6 例（登录态预检与未登录快速失败）
+│   ├── mock_lceda_pro.py    # 官方契约 mock CLI（含未登录模拟开关）
 │   └── fixtures/            # good/bad/broken + real_project（真实294器件工程）
 ├── REAL_DATA.md             # 真实工程数据说明（证据与复现）
 ├── video/
@@ -189,6 +202,9 @@ eprj3-doctor/
 │   ├── 录制脚本.md           # 演示视频分镜+口播稿
 │   ├── 视频简介.txt          # 发布文案（含参赛话题）
 │   ├── make_video.py         # 成片渲染脚本（PIL+ffmpeg）
+│   ├── record_terminal.py    # 真实终端录屏（gdigrab）
+│   ├── demo_session.bat      # 录屏演示命令序列
+│   ├── live_demo.bat         # 登录后一键真实导出演示
 │   ├── capture_outputs.py    # 真实命令输出捕获脚本
 │   ├── make_slides.py        # 分镜图生成脚本
 │   ├── captures/             # 真实命令输出素材
