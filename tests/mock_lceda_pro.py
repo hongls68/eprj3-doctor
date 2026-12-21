@@ -67,7 +67,16 @@ def main() -> int:
                     code = fh.read()
 
         # 依据脚本里的 API 调用返回对应假数据
-        if "getBomFile" in code:
+        if "getReadyState" in code:
+            # 环境变量 MOCK_NOT_LOGGED_IN=1 模拟"未登录→工程未加载"
+            import os
+            if os.environ.get("MOCK_NOT_LOGGED_IN") == "1":
+                value = {"ready": {}, "hasProject": False,
+                         "hasWorkspace": False, "loaded": False}
+            else:
+                value = {"ready": {"state": "ready"}, "hasProject": True,
+                         "hasWorkspace": True, "loaded": True}
+        elif "getBomFile" in code:
             value = {
                 "bomText": (
                     "No.\tQuantity\tComment\tDesignator\tFootprint\tSupplier Part\n"

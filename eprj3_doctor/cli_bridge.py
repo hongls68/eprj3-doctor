@@ -21,6 +21,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -91,6 +92,25 @@ try {{
 if (!bom) return {{ bomText: '', size: 0, error: 'empty project: getBomFile returned undefined' }};
 const text = await bom.text();
 return {{ bomText: text, size: bom.size }};
+"""
+
+# 实测 API（4.1.128 原型链探测确认存在）：
+#   eda.dmt_Project.getReadyState / getCurrentProjectInfo
+#   eda.dmt_Workspace.getCurrentWorkspaceInfo
+# 未登录嘉立创账号时编辑器不加载任何 workspace/工程，三者均为空对象。
+_JS_STATE = """\
+// 由 eprj3-doctor 生成：探测编辑器登录/工程加载状态
+const isEmpty = function(o){ return !o || typeof o !== 'object' || Object.keys(o).length === 0; };
+let ready = null, proj = null, ws = null;
+try { ready = eda.dmt_Project.getReadyState(); } catch (e) {}
+try { proj = eda.dmt_Project.getCurrentProjectInfo(); } catch (e) {}
+try { ws = eda.dmt_Workspace.getCurrentWorkspaceInfo(); } catch (e) {}
+return {
+  ready: ready || null,
+  hasProject: !isEmpty(proj),
+  hasWorkspace: !isEmpty(ws),
+  loaded: !isEmpty(proj) || !isEmpty(ws)
+};
 """
 
 _JS_NETLIST = """\
@@ -334,6 +354,40 @@ class LCedaBridge:
         if not isinstance(value, dict):
             raise CLIError(f"DRC 业务成功但 value 非对象: {value}")
         return value
+
+    # ---------- 高层：登录/加载状态预检 ----------
+    def check_state(self, session_id: str) -> dict[str, Any]:
+        """探测会话中编辑器的工程加载状态。
+
+        返回 {ready, hasProject, hasWorkspace, loaded}。
+        ``loaded=False`` 通常意味着**未登录嘉立创账号**——此时编辑器
+        不加载 workspace/工程，BOM/网表导出必然为空。
+        """
+        result = self.invoke_file(session_id, _JS_STATE)
+        if not result.business_ok:
+            raise CLIError(f"状态探测失败: {result.error or result.raw}")
+        value = result.value
+        if not isinstance(value, dict):
+            raise CLIError(f"状态探测 value 非对象: {value}")
+        return value
+
+    def preflight(self, eprj3_path: str | os.PathLike[str] | None = None,
+                  wait_seconds: int = 0,
+                  headless: bool = True) -> dict[str, Any]:
+        """打开会话探测登录/加载状态；``wait_seconds>0`` 时每 3 秒轮询等待。
+
+        用于 ``live`` 命令的前置检查：未登录时快速失败并给出明确指引，
+        而不是导出一堆空文件。
+        """
+        with self.session(eprj3_path, headless=headless) as sid:
+            state = self.check_state(sid)
+            waited = 0
+            while not state.get("loaded") and waited < wait_seconds:
+                time.sleep(3)
+                waited += 3
+                state = self.check_state(sid)
+            state["waitedSeconds"] = waited
+            return state
 
     # ---------- 高层：一次跑完 ----------
     def export_all(self, eprj3_path: str | os.PathLike[str] | None = None,

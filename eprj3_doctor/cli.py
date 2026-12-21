@@ -1,10 +1,12 @@
 """eprj3-doctor 命令行入口。
 
 子命令：
-    check   静态体检（不依赖 EDA）；--cli-export-dir 可追加一致性校验
-    live    通过真实 lceda-pro CLI 从工程导出 BOM/网表/DRC 后体检
-    probe   探测本机 lceda-pro CLI 是否可用
-    selftest 对内置示例工程自检
+    check       静态体检（不依赖 EDA）；--cli-export-dir 可追加一致性校验
+    live        通过真实 lceda-pro CLI 从工程导出 BOM/网表/DRC 后体检
+                （前置检查登录/加载状态，未登录时退出码 3 并给指引）
+    loginstate  探测编辑器登录/工程加载状态（live 的前置条件）
+    probe       探测本机 lceda-pro CLI 是否可用
+    selftest    对内置示例工程自检
 
 用法示例：
     python -m eprj3_doctor check <工程目录> [-f text|json] [-o 文件]
@@ -46,6 +48,16 @@ def build_parser() -> argparse.ArgumentParser:
     live.add_argument("-f", "--format", choices=["text", "json"], default="text")
     live.add_argument("--report-out", help="体检报告输出文件")
     live.add_argument("--strict", action="store_true")
+    live.add_argument("--wait-login", type=int, default=0, metavar="秒",
+                      help="编辑器未加载工程时等待登录的最长秒数（每 3 秒轮询）")
+
+    loginstate = sub.add_parser(
+        "loginstate",
+        help="探测嘉立创EDA客户端登录/工程加载状态（live 命令的前置条件）")
+    loginstate.add_argument("eprj3", nargs="?",
+                            help="可选 .eprj3 工程路径；提供时打开该工程探测")
+    loginstate.add_argument("--wait", type=int, default=0, metavar="秒",
+                            help="等待登录的最长秒数（每 3 秒轮询）")
 
     sub.add_parser("probe", help="探测本机 lceda-pro CLI 是否可用")
     sub.add_parser("selftest", help="对内置示例工程自检，验证安装是否正确")
@@ -96,6 +108,22 @@ def cmd_live(args: argparse.Namespace) -> int:
         return 2
 
     bridge = LCedaBridge()
+
+    # 前置检查：未登录时编辑器不加载工程，导出必然为空——快速失败并给指引
+    print("[0/3] 探测登录/工程加载状态 ...", file=sys.stderr)
+    try:
+        state = bridge.preflight(eprj3_path=eprj3, wait_seconds=args.wait_login)
+    except CLIError as exc:
+        print(f"错误：状态预检失败: {exc}", file=sys.stderr)
+        return 2
+    if not state.get("loaded"):
+        print("错误：EDA 编辑器未加载 workspace/工程。", file=sys.stderr)
+        print("      常见原因：未登录嘉立创账号（未登录时工程树不会加载，导出为空）。", file=sys.stderr)
+        print("      处理：在嘉立创EDA专业版客户端登录账号、打开工程后重试；", file=sys.stderr)
+        print("            或加 --wait-login 120 在命令等待期间完成登录。", file=sys.stderr)
+        print("            状态诊断可单独运行: python -m eprj3_doctor loginstate <工程.eprj3>", file=sys.stderr)
+        return 3
+
     try:
         print("[1/3] 从真实工程导出 BOM/网表/DRC ...", file=sys.stderr)
         out = bridge.export_all(eprj3_path=eprj3, out_dir=args.output_dir)
@@ -120,6 +148,37 @@ def cmd_live(args: argparse.Namespace) -> int:
 
     failed = not report.passed or (args.strict and report.warning_count > 0)
     return 1 if failed else 0
+
+
+def cmd_loginstate(args: argparse.Namespace) -> int:
+    status = LCedaBridge.detect()
+    if not status.available:
+        print(f"错误：未检测到 lceda-pro CLI。{status.note}", file=sys.stderr)
+        return 2
+
+    bridge = LCedaBridge()
+    eprj3 = Path(args.eprj3).expanduser() if args.eprj3 else None
+    if eprj3 is not None and not eprj3.exists():
+        print(f"错误：工程文件不存在: {eprj3}", file=sys.stderr)
+        return 2
+
+    try:
+        state = bridge.preflight(eprj3_path=eprj3, wait_seconds=args.wait)
+    except CLIError as exc:
+        print(f"错误：状态探测失败: {exc}", file=sys.stderr)
+        return 2
+
+    print(f"工程加载   : {'是' if state.get('loaded') else '否'}")
+    print(f"当前工程   : {'已加载' if state.get('hasProject') else '未加载'}")
+    print(f"工作区     : {'已加载' if state.get('hasWorkspace') else '未加载'}")
+    if args.wait:
+        print(f"等待耗时   : {state.get('waitedSeconds', 0)}s")
+    if state.get("loaded"):
+        print("结论       : 编辑器已就绪，可以直接运行 live 命令导出真实 BOM/网表/DRC。")
+        return 0
+    print("结论       : 编辑器未加载工程——通常因为**未登录嘉立创账号**。")
+    print("             请在嘉立创EDA专业版客户端登录并打开工程后重试。")
+    return 3
 
 
 def cmd_probe(_args: argparse.Namespace) -> int:
@@ -158,6 +217,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_check(args)
     if args.command == "live":
         return cmd_live(args)
+    if args.command == "loginstate":
+        return cmd_loginstate(args)
     if args.command == "probe":
         return cmd_probe(args)
     if args.command == "selftest":
