@@ -21,6 +21,7 @@ FFMPEG = os.path.expandvars(
 WINDOW_TITLE = "EPRJ3-DOCTOR-DEMO"
 
 user32 = ctypes.windll.user32
+kernel32 = ctypes.windll.kernel32
 
 
 def find_window(substr: str):
@@ -45,8 +46,24 @@ def find_window(substr: str):
 def bring_to_front(hwnd):
     user32.ShowWindow(hwnd, 3)  # SW_MAXIMIZE
     user32.BringWindowToTop(hwnd)
+    # 置顶（防止被其他窗口盖住）；TOPMOST 必须传 64 位的 -1
+    user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), 0, 0, 0, 0,
+                        0x0001 | 0x0002 | 0x0010)  # TOPMOST|NOMOVE|NOSIZE
     fg = user32.GetForegroundWindow()
-    if fg != hwnd:
+    if fg == hwnd:
+        return
+    # AttachThreadInput 技巧：把本线程附加到前台线程输入队列，
+    # 绕过 Windows 的 SetForegroundWindow 前台锁
+    fg_tid = user32.GetWindowThreadProcessId(fg, None)
+    my_tid = kernel32.GetCurrentThreadId()
+    user32.AttachThreadInput(my_tid, fg_tid, True)
+    user32.SetForegroundWindow(hwnd)
+    user32.BringWindowToTop(hwnd)
+    user32.AttachThreadInput(my_tid, fg_tid, False)
+    # 再确认一次，失败就模拟一次 ALT 键按下解锁前台限制
+    if user32.GetForegroundWindow() != hwnd:
+        user32.keybd_event(0x12, 0, 0, 0)
+        user32.keybd_event(0x12, 0, 2, 0)
         user32.SetForegroundWindow(hwnd)
 
 
