@@ -23,12 +23,16 @@ _LCSC_RE = re.compile(r"C\d{3,10}", re.IGNORECASE)
 
 
 def _looks_protel_bracket(text: str) -> bool:
-    """首个非空行是否为整行 [NETNAME] 的 Protel 声明格式。"""
+    """首个非空行是否以 [NETNAME] 开头（Protel 声明格式）。
+
+    用 match 而非 fullmatch：内联格式 ``[GND] U1-1 C1-2``
+    声明行后跟引脚，整行不是纯 [NETNAME]，但仍是括号格式。
+    """
     for line in text.splitlines():
         line = line.strip()
         if not line:
             continue
-        return bool(re.fullmatch(r"\[[^\]]+\]", line))
+        return bool(re.match(r"\[[^\]]+\]", line))
     return False
 
 

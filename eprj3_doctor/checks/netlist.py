@@ -131,12 +131,16 @@ class NetlistChecker(Checker):
 
     @staticmethod
     def _looks_protel_bracket(text: str) -> bool:
-        """首个非空行是否为整行 [NETNAME] 的 Protel 声明格式。"""
+        """首个非空行是否以 [NETNAME] 开头（Protel 声明格式）。
+
+        用 match 而非 fullmatch：内联格式 ``[GND] U1-1 C1-2``
+        声明行后跟引脚，整行不是纯 [NETNAME]，但仍是括号格式。
+        """
         for line in text.splitlines():
             line = line.strip()
             if not line:
                 continue
-            return bool(re.fullmatch(r"\[[^\]]+\]", line))
+            return bool(re.match(r"\[[^\]]+\]", line))
         return False
 
     @classmethod
@@ -209,11 +213,41 @@ class NetlistChecker(Checker):
 
     @staticmethod
     def _parse_net_text(text: str) -> list[NetNode]:
-        """简化文本格式：每行 "NET_NAME pin1 pin2 ..."。"""
+        """简化文本格式，兼容两种变体：
+
+        1) Protel 括号格式：``[NETNAME]`` 声明行 + 其后若干引脚行
+           （mock CLI 与部分真实导出用这种）；
+        2) 简化格式：每行 ``NET_NAME pin1 pin2 ...``。
+
+        判定：只要出现以 ``[名字]`` 开头的行就按括号格式解析，
+        否则按简化格式。否则 ``[GND]`` 会被当成"网络名 [GND]、0 引脚"
+        而误报 NET_EMPTY（历史 bug）。
+        """
+        lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
         nodes: list[NetNode] = []
-        for line in text.splitlines():
-            line = line.strip()
-            if not line or line.startswith(("#", ";")):
+
+        # 括号格式：[NETNAME] 声明 + 归属其后的引脚行
+        if any(re.match(r"^\[[^\]]+\]", ln) for ln in lines):
+            current: NetNode | None = None
+            for line in lines:
+                if line.startswith(("#", ";")):
+                    continue
+                m = re.match(r"^\[([^\]]+)\]\s*(.*)$", line)
+                if m:
+                    current = NetNode(net_name=m.group(1).strip(), pins=[])
+                    nodes.append(current)
+                    rest = m.group(2).strip()
+                    if rest:
+                        current.pins.extend(rest.split())
+                elif current is not None:
+                    # 声明行之后的裸引脚行归属当前网络
+                    current.pins.extend(line.split())
+                # 任何声明之前的孤立引脚行无法归属，忽略
+            return nodes
+
+        # 简化格式：每行一个网络
+        for line in lines:
+            if line.startswith(("#", ";")):
                 continue
             parts = line.split()
             nodes.append(NetNode(net_name=parts[0], pins=parts[1:]))

@@ -10,6 +10,7 @@
   P7 网表 JSON：GBK 编码不崩溃、pins=null 不崩溃
   P8 BOM CSV：GBK/GB18030 回退解码
   Protel [NETNAME] 声明行不被 "[" 开头的 JSON 嗅探误吞
+  Bug #10 网表检查器解析 Protel 括号格式（声明行+引脚行），不误报 NET_EMPTY
 """
 import io
 import json
@@ -198,6 +199,70 @@ class TestNetlistRobustness(unittest.TestCase):
         codes = _codes(findings)
         self.assertNotIn("NET_READ_FAILED", codes)
         self.assertIn("NET_EMPTY", codes)
+
+
+class TestNetlistBracketFormat(unittest.TestCase):
+    """Bug #10：网表检查器必须正确解析 Protel 括号格式。
+
+    历史 bug：_parse_net_text 只认"每行一个网络"的简化格式，
+    ``[GND]`` 声明行被当成"网络名 [GND]、0 引脚"而误报 NET_EMPTY
+    （mock CLI 与部分真实导出用这种格式）。修复后括号格式按
+    声明行 + 归属其后的引脚行解析。
+    """
+
+    def _project_with(self, content: str) -> Path:
+        d = Path(tempfile.mkdtemp())
+        (d / "netlist.net").write_text(content, encoding="utf-8")
+        (d / "p.eprj3").write_text("{}", encoding="utf-8")
+        return d
+
+    def test_bracket_with_pins_no_false_empty(self) -> None:
+        # 括号格式：声明行 + 其下引脚行
+        # 期望：GND(2脚)/3V3(2脚) 正常解析，不误报 NET_EMPTY
+        d = self._project_with(
+            "[GND]\nU1-GND C1-2 R2-2\n"
+            "[3V3]\nU1-VDD C1-1 R1-1\n"
+        )
+        codes = _codes(_run_checker(NetlistChecker(), d))
+        self.assertNotIn("NET_EMPTY", codes)
+        self.assertNotIn("NET_NO_NODES", codes)
+        self.assertNotIn("NET_READ_FAILED", codes)
+
+    def test_bracket_dangling_net_detected(self) -> None:
+        # 括号格式 + 悬空网络（只有 1 个引脚）→ 必须检出 NET_SINGLE_PIN
+        d = self._project_with("[GND]\nU1-GND C1-2\n[LONE]\nR1-1\n")
+        findings = _run_checker(NetlistChecker(), d)
+        single = [f for f in findings if f.code == "NET_SINGLE_PIN"]
+        self.assertTrue(single, "LONE 网络只有 1 个引脚，应被检出悬空")
+        self.assertIn("LONE", single[0].message)
+        self.assertNotIn("NET_EMPTY", _codes(findings))
+
+    def test_bracket_inline_pins(self) -> None:
+        # 内联格式：[NETNAME] pin1 pin2 写在同一行
+        d = self._project_with("[GND] U1-1 C1-2\n[3V3] U1-2\n")
+        findings = _run_checker(NetlistChecker(), d)
+        codes = _codes(findings)
+        self.assertNotIn("NET_EMPTY", codes)
+        # 3V3 只有 1 个引脚 → NET_SINGLE_PIN
+        single = [f for f in findings if f.code == "NET_SINGLE_PIN"]
+        self.assertTrue(single)
+        self.assertIn("3V3", single[0].message)
+
+    def test_simple_format_unaffected(self) -> None:
+        # 简化格式回归保护：每行 "网络名 pin1 pin2" 不受括号逻辑影响
+        d = self._project_with("GND U1-GND C1-2\n3V3 U1-VDD\n")
+        findings = _run_checker(NetlistChecker(), d)
+        single = [f for f in findings if f.code == "NET_SINGLE_PIN"]
+        self.assertTrue(single)
+        self.assertIn("3V3", single[0].message)
+
+    def test_consistency_inline_bracket_net_names(self) -> None:
+        # 一致性校验同样要认内联括号格式（曾因 fullmatch 误判返回空集）
+        d = Path(tempfile.mkdtemp())
+        net_file = d / "netlist.net"
+        net_file.write_text("[GND] U1-1 C1-2\n[3V3] U1-2\n", encoding="utf-8")
+        nets = ConsistencyChecker._net_names(net_file)
+        self.assertEqual(nets, {"GND", "3V3"})
 
 
 class TestConsistencyCommaRefs(unittest.TestCase):
