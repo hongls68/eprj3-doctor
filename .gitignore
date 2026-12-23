@@ -5,6 +5,8 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+build/
+dist/
 
 # 生成的报告
 report.json
@@ -15,6 +17,8 @@ examples/*.json
 output/
 done.flag
 debug.log
+# 现场复现验证目录（内容与 docs/live_export/ 逐字节一致，不重复入库）
+docs/live_proof/
 
 # 视频渲染中间帧（由 make_video.py 生成，不入库）
 video/_frames/
