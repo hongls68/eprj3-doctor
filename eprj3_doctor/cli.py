@@ -87,8 +87,20 @@ def cmd_check(args: argparse.Namespace) -> int:
         export_dir = Path(args.cli_export_dir).expanduser()
         extra.append(ConsistencyChecker(export_dir))
 
-    report = _run_report(root, extra_checkers=extra, cli_status=status)
-    content = write_report(report, args.output, fmt=args.format)
+    try:
+        report = _run_report(root, extra_checkers=extra, cli_status=status)
+    except FileNotFoundError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return 2
+    except NotADirectoryError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return 2
+
+    try:
+        content = write_report(report, args.output, fmt=args.format)
+    except OSError as exc:
+        print(f"错误：报告写入失败: {exc}", file=sys.stderr)
+        return 2
     if not args.output:
         print(content)
 
@@ -133,6 +145,9 @@ def cmd_live(args: argparse.Namespace) -> int:
         print(f"      导出目录: {Path(out['bom_path']).parent}", file=sys.stderr)
     except CLIError as exc:
         print(f"错误：CLI 导出失败: {exc}", file=sys.stderr)
+        return 1
+    except OSError as exc:
+        print(f"错误：导出文件落盘失败: {exc}", file=sys.stderr)
         return 1
 
     # 工程根目录：.eprj3 所在目录

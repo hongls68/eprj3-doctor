@@ -45,12 +45,15 @@
 | `BOM_BAD_REF_FORMAT` | WARNING | 位号不符合常规格式（字母前缀+数字，如 R1/C23/U1A；兼容逗号合并位号） |
 | `NET_EMPTY` | ERROR | 网络无任何引脚 |
 | `NET_SINGLE_PIN` | WARNING | 网络仅 1 个引脚，疑似悬空 |
+| `NET_UNCONNECTED_PINS` | INFO | 存在未连接引脚（.enet 网表中 net 为空的引脚，NC 脚属正常） |
 | `CONS_BOM_STALE_REFS` | ERROR | 静态 BOM 含真实工程已删除的位号 |
 | `CONS_BOM_MISSING_REFS` | ERROR | 真实工程新增位号未同步到静态 BOM |
 | `CONS_NET_MISMATCH` | WARNING | 静态网表与真实工程网络名不一致 |
 | `CONS_DRC_VIOLATIONS` | ERROR | 真实工程 DRC 检查存在违规 |
 
 带 `CONS_` 前缀的检查项仅在 `live` 或 `--cli-export-dir` 模式（真实 CLI 数据可用）时启用。报告同时给出 **ERROR/WARNING/INFO 计数**、**通过与否**与 **0–100 健康分**，支持 text 与 JSON 两种输出。
+
+> 网表解析按**文件内容嗅探**（而非扩展名）分派，支持三种格式：简化 JSON（`[{"net":..., "pins":[...]}]` 或 `{"nets":[...]}` 包装）、**嘉立创EDA专业版 `.enet` 真实格式**（顶层 `components` + `pinInfoMap`，网络归属藏在 `pinInfoMap[pin].net`，据此重建 网络→引脚 映射并汇总未连接引脚）、简化文本（每行 `NET_NAME pin1 pin2 ...`）。`live` 导出的 `netlist.cli.net` 扩展名是 `.net` 但内容是 JSON，内容嗅探保证不会被误判。BOM CSV 兼容 UTF-8（含 BOM）与 GBK/GB18030 回退解码。
 
 ### 真实 CLI 验证记录（端到端已跑通）
 
@@ -170,7 +173,7 @@ python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录
 python -m unittest discover -s tests -t . -v
 ```
 
-共 **48 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock，含 XLSX/PCB DRC/双版本 API 根兜底）、一致性校验、`live` 端到端流程与编辑器状态预检。当前全部通过，并由 **GitHub Actions CI**（Python 3.10 / 3.13 双版本矩阵）在每次 push 时自动复跑，CI 中还包含对真实工程 fixture 的体检断言。
+共 **62 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock，含 XLSX/PCB DRC/双版本 API 根兜底）、一致性校验、`live` 端到端流程与编辑器状态预检；另有 12 个专项回归案例（`tests/test_regressions.py`）锁定列名错配、合并位号查重、`.enet` 解析、GBK 回退、非法路径退出码等已修复问题。当前全部通过，并由 **GitHub Actions CI**（Python 3.10 / 3.13 双版本矩阵）在每次 push 时自动复跑，CI 中还包含对真实工程 fixture 的体检断言。
 
 ## 演示视频与证据
 

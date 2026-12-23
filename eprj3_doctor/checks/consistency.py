@@ -22,6 +22,16 @@ from .base import Checker
 _LCSC_RE = re.compile(r"C\d{3,10}", re.IGNORECASE)
 
 
+def _looks_protel_bracket(text: str) -> bool:
+    """首个非空行是否为整行 [NETNAME] 的 Protel 声明格式。"""
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        return bool(re.fullmatch(r"\[[^\]]+\]", line))
+    return False
+
+
 class ConsistencyChecker(Checker):
     name = "consistency"
 
@@ -166,17 +176,19 @@ class ConsistencyChecker(Checker):
         if not rows:
             return refs
         header = [c.strip().lower() for c in rows[0]]
-        # 找设计ator / 位号列
+        # 找 designator / 位号列
         ref_idx = None
         for i, h in enumerate(header):
-            if "designator" in h or "位号" in h:
+            if "designator" in h or "位号" in h or h in ("ref", "reference", "标号"):
                 ref_idx = i
                 break
         if ref_idx is None:
             return refs
         for row in rows[1:]:
             if ref_idx < len(row):
-                for token in row[ref_idx].split():
+                # 嘉立创导出用逗号合并位号（如 "C1,C3,C15"），必须按
+                # 逗号/分号/空白全拆，否则与另一侧格式不同时误报不一致
+                for token in re.split(r"[,，;；、\s]+", row[ref_idx]):
                     token = token.strip()
                     if token and token.lower() != "designator":
                         refs.add(token)
@@ -189,20 +201,17 @@ class ConsistencyChecker(Checker):
             text = path.read_text(encoding="utf-8-sig")
         except (OSError, UnicodeDecodeError):
             return nets
-        if path.suffix.lower() == ".json":
+        # 按内容嗅探而非扩展名：嘉立创 .enet 网表扩展名是 .net
+        # 但内容是 JSON，按 Protel 文本读会得到一堆垃圾"网络名"。
+        # 先试 JSON 解析（单行 JSON 数组可能长得像 Protel [NETNAME]）；
+        # 解析失败且首行是整行 [NETNAME] 才落到 Protel 文本分支。
+        head = text.lstrip()[:1]
+        if head in ("{", "["):
             try:
-                data = json.loads(text)
+                return ConsistencyChecker._net_names_from_data(json.loads(text))
             except json.JSONDecodeError:
-                return nets
-            if isinstance(data, dict):
-                data = data.get("nets", data.get("nodes", []))
-            if isinstance(data, list):
-                for e in data:
-                    if isinstance(e, dict):
-                        name = e.get("net", e.get("net_name", ""))
-                        if name:
-                            nets.add(str(name))
-            return nets
+                if not _looks_protel_bracket(text):
+                    return nets  # 损坏的 JSON 且非声明格式 → 空集合，比较自动跳过
         # Protel 文本：[NETNAME] 声明行 + 其后的引脚行。
         # 若样本含 [NETNAME] 格式，只认声明行，避免把引脚行误判为网络名。
         lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
@@ -216,4 +225,34 @@ class ConsistencyChecker(Checker):
         for line in lines:
             if not line.startswith((";", "#")):
                 nets.add(line.split()[0])
+        return nets
+
+    @staticmethod
+    def _net_names_from_data(data) -> set[str]:
+        """从已解析的 JSON 网表提取网络名（简化格式 + 嘉立创 .enet）。"""
+        nets: set[str] = set()
+        if isinstance(data, dict):
+            # .enet：网络归属在 components[].pinInfoMap[].net
+            comps = data.get("components")
+            if isinstance(comps, dict):
+                for comp in comps.values():
+                    if not isinstance(comp, dict):
+                        continue
+                    pin_map = comp.get("pinInfoMap")
+                    if not isinstance(pin_map, dict):
+                        continue
+                    for info in pin_map.values():
+                        if isinstance(info, dict):
+                            net = str(info.get("net") or "").strip()
+                            if net:
+                                nets.add(net)
+                if nets:
+                    return nets
+            data = data.get("nets", data.get("nodes", []))
+        if isinstance(data, list):
+            for e in data:
+                if isinstance(e, dict):
+                    name = e.get("net", e.get("net_name", ""))
+                    if name:
+                        nets.add(str(name))
         return nets

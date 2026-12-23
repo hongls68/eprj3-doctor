@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import csv
+import io
 from collections import Counter
 from pathlib import Path
 
@@ -28,13 +29,44 @@ def _norm(header: str) -> str:
     return header.strip().lower().replace(" ", "").replace("_", "")
 
 
-def _match_column(headers: list[str], candidates: tuple[str, ...]) -> int | None:
-    normed = [_norm(h) for h in headers]
-    for i, h in enumerate(normed):
-        for cand in candidates:
-            if cand.replace(" ", "") in h:
+def _match_column(headers: list[str], candidates: tuple[str, ...],
+                  exclude: set[int] | None = None) -> int | None:
+    """在表头中匹配列索引。
+
+    两轮匹配：先精确（归一化后全等），再子串。避免"位号"类的短候选
+    以子串方式错配到"立创编号"这类更长的列（exclude 用于排除已匹配的
+    其他列，如立创编号列不应再被位号匹配抢占）。
+    """
+    exclude = exclude or set()
+    normed = [_norm(h) for i, h in enumerate(headers) if i not in exclude]
+    allowed = [i for i in range(len(headers)) if i not in exclude]
+    cands = [c.replace(" ", "") for c in candidates]
+    for pos, i in enumerate(allowed):  # 第一轮：精确
+        for cand in cands:
+            if normed[pos] == cand:
+                return i
+    for pos, i in enumerate(allowed):  # 第二轮：子串
+        for cand in cands:
+            if cand and cand in normed[pos]:
                 return i
     return None
+
+
+def _match_columns(headers: list[str]) -> dict[str, int | None]:
+    """一次性映射 BOM 各逻辑列。
+
+    立创编号列最先匹配并从候选中排除——否则"编号"类短候选可能以子串
+    方式抢占"立创编号"列当作位号列（当立创编号列排在位号列前面时）。
+    """
+    taken: set[int] = set()
+    out: dict[str, int | None] = {}
+    for key, cands in (("lcsc", _LCSC_KEYS), ("ref", _REF_KEYS),
+                       ("name", _NAME_KEYS), ("pkg", _PKG_KEYS)):
+        idx = _match_column(headers, cands, exclude=taken)
+        out[key] = idx
+        if idx is not None:
+            taken.add(idx)
+    return out
 
 
 class BOMChecker(Checker):
@@ -69,8 +101,9 @@ class BOMChecker(Checker):
                         suggestion="在嘉立创EDA中为该器件选择立创商城有货的型号，重新导出 BOM。",
                     ))
 
-            # 位号重复检查
-            refs = [it.ref.strip() for it in items if it.ref.strip()]
+            # 位号重复检查：先把 "C1,C3,C15" 这类合并单元格拆成独立
+            # 位号再计数，否则 "C1,C3" 行与单独的 "C3" 行重复会漏检
+            refs = [t for it in items for t in it.ref_tokens]
             for ref, cnt in Counter(refs).items():
                 if cnt > 1:
                     findings.append(Finding(
@@ -112,17 +145,20 @@ class BOMChecker(Checker):
         findings: list[Finding] = []
         items: list[BOMItem] = []
         try:
-            # 嘉立创导出可能带 BOM 头，用 utf-8-sig 兼容
-            with full.open("r", encoding="utf-8-sig", newline="") as fh:
-                sample = fh.read(4096)
-                fh.seek(0)
-                try:
-                    dialect = csv.Sniffer().sniff(sample, delimiters=",;\t")
-                except csv.Error:
-                    dialect = csv.excel
-                reader = csv.reader(fh, dialect)
-                rows = [row for row in reader if any(c.strip() for c in row)]
-        except (OSError, UnicodeDecodeError) as exc:
+            # 嘉立创导出可能带 BOM 头（utf-8-sig）；中文用户用 Excel
+            # 另存为的 GBK/GB18030 文件回退解码，避免整文件读取失败
+            raw = full.read_bytes()
+            try:
+                text = raw.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                text = raw.decode("gb18030", errors="replace")
+            try:
+                dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t")
+            except csv.Error:
+                dialect = csv.excel
+            reader = csv.reader(io.StringIO(text, newline=""), dialect)
+            rows = [row for row in reader if any(c.strip() for c in row)]
+        except OSError as exc:
             findings.append(Finding(
                 severity=Severity.WARNING,
                 code="BOM_READ_FAILED",
@@ -136,10 +172,9 @@ class BOMChecker(Checker):
             return items, findings
 
         headers = rows[0]
-        ref_idx = _match_column(headers, _REF_KEYS)
-        lcsc_idx = _match_column(headers, _LCSC_KEYS)
-        name_idx = _match_column(headers, _NAME_KEYS)
-        pkg_idx = _match_column(headers, _PKG_KEYS)
+        cols = _match_columns(headers)
+        ref_idx, lcsc_idx = cols["ref"], cols["lcsc"]
+        name_idx, pkg_idx = cols["name"], cols["pkg"]
 
         if ref_idx is None:
             findings.append(Finding(
@@ -205,10 +240,9 @@ class BOMChecker(Checker):
             return items, findings
 
         headers = rows[0]
-        ref_idx = _match_column(headers, _REF_KEYS)
-        lcsc_idx = _match_column(headers, _LCSC_KEYS)
-        name_idx = _match_column(headers, _NAME_KEYS)
-        pkg_idx = _match_column(headers, _PKG_KEYS)
+        cols = _match_columns(headers)
+        ref_idx, lcsc_idx = cols["ref"], cols["lcsc"]
+        name_idx, pkg_idx = cols["name"], cols["pkg"]
         if ref_idx is None:
             findings.append(Finding(
                 severity=Severity.WARNING,

@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+from collections import Counter
 from pathlib import Path
 
 from ..models import CheckResult, Finding, ProjectInfo, Severity
@@ -81,7 +82,6 @@ class SchematicChecker(Checker):
                 ))
 
             # 位号重复（真实数据）
-            from collections import Counter
             refs = [c.ref for c in real_bom if c.ref and not c.ref.endswith("?")]
             for ref, cnt in Counter(refs).items():
                 if cnt > 1:
