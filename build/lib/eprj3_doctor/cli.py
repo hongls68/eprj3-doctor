@@ -1,0 +1,260 @@
+"""eprj3-doctor 命令行入口。
+
+子命令：
+    check       静态体检（不依赖 EDA）；--cli-export-dir 可追加一致性校验
+    live        通过真实 lceda-pro CLI 从工程导出 BOM/网表/DRC 后体检
+                （前置检查登录/加载状态，未登录时退出码 3 并给指引）
+    loginstate  探测编辑器登录/工程加载状态（live 的前置条件）
+    probe       探测本机 lceda-pro CLI 是否可用
+    selftest    对内置示例工程自检
+
+用法示例：
+    python -m eprj3_doctor check <工程目录> [-f text|json] [-o 文件]
+    python -m eprj3_doctor check <工程目录> --cli-export-dir <导出目录>
+    python -m eprj3_doctor live <工程.eprj3> [-o 导出目录] [-f text|json]
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from . import __version__
+from .checks import ConsistencyChecker, DEFAULT_CHECKERS
+from .cli_bridge import CLIError, LCedaBridge
+from .models import Report
+from .report import write_report
+from .scanner import ProjectScanner
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="eprj3-doctor",
+        description="嘉立创EDA .eprj3 工程体检助手 — 完整性、BOM 立创编号、网表悬空与真实工程一致性校验。",
+    )
+    parser.add_argument("--version", action="version", version=f"eprj3-doctor {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    check = sub.add_parser("check", help="静态体检一个 .eprj3 工程（无需 EDA）")
+    check.add_argument("path", help="工程根目录（包含 .eprj3 的文件夹工程）")
+    check.add_argument("-f", "--format", choices=["text", "json"], default="text", help="报告格式")
+    check.add_argument("-o", "--output", help="报告输出文件路径（不指定则打印到 stdout）")
+    check.add_argument("--strict", action="store_true", help="存在 WARNING 也视为失败（退出码非 0）")
+    check.add_argument("--cli-export-dir", help="CLI 导出目录；提供后追加真实工程一致性校验")
+
+    live = sub.add_parser("live", help="用真实 lceda-pro CLI 从工程导出数据后体检")
+    live.add_argument("eprj3", help="工程 .eprj3 文件路径")
+    live.add_argument("-o", "--output-dir", help="CLI 导出产物目录（默认临时目录）")
+    live.add_argument("-f", "--format", choices=["text", "json"], default="text")
+    live.add_argument("--report-out", help="体检报告输出文件")
+    live.add_argument("--strict", action="store_true")
+    live.add_argument("--wait-login", type=int, default=0, metavar="秒",
+                      help="编辑器未加载工程时等待登录的最长秒数（每 3 秒轮询）")
+
+    loginstate = sub.add_parser(
+        "loginstate",
+        help="探测嘉立创EDA客户端登录/工程加载状态（live 命令的前置条件）")
+    loginstate.add_argument("eprj3", nargs="?",
+                            help="可选 .eprj3 工程路径；提供时打开该工程探测")
+    loginstate.add_argument("--wait", type=int, default=0, metavar="秒",
+                            help="等待登录的最长秒数（每 3 秒轮询）")
+
+    sub.add_parser("probe", help="探测本机 lceda-pro CLI 是否可用")
+    sub.add_parser("selftest", help="对内置示例工程自检，验证安装是否正确")
+    return parser
+
+
+def _run_report(root: Path, extra_checkers: list | None = None,
+                cli_status: dict | None = None) -> Report:
+    scanner = ProjectScanner()
+    info = scanner.scan(root)
+    report = Report(project_root=info.root)
+    if cli_status is not None:
+        report.meta["cli"] = cli_status
+    for checker_cls in DEFAULT_CHECKERS:
+        report.results.append(checker_cls().check(info, root))
+    for checker in (extra_checkers or []):
+        report.results.append(checker.check(info, root))
+    return report
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    root = Path(args.path).expanduser()
+    extra: list = []
+    status = LCedaBridge.detect().to_dict()
+
+    if args.cli_export_dir:
+        export_dir = Path(args.cli_export_dir).expanduser()
+        extra.append(ConsistencyChecker(export_dir))
+
+    try:
+        report = _run_report(root, extra_checkers=extra, cli_status=status)
+    except FileNotFoundError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return 2
+    except NotADirectoryError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return 2
+
+    try:
+        content = write_report(report, args.output, fmt=args.format)
+    except OSError as exc:
+        print(f"错误：报告写入失败: {exc}", file=sys.stderr)
+        return 2
+    if not args.output:
+        print(content)
+
+    failed = not report.passed or (args.strict and report.warning_count > 0)
+    return 1 if failed else 0
+
+
+def cmd_live(args: argparse.Namespace) -> int:
+    eprj3 = Path(args.eprj3).expanduser()
+    if not eprj3.exists():
+        print(f"错误：工程文件不存在: {eprj3}", file=sys.stderr)
+        return 2
+
+    status = LCedaBridge.detect()
+    if not status.available:
+        print(f"错误：未检测到 lceda-pro CLI。{status.note}", file=sys.stderr)
+        return 2
+
+    bridge = LCedaBridge()
+
+    # 前置检查：未登录时编辑器不加载工程，导出必然为空——快速失败并给指引
+    print("[0/3] 探测登录/工程加载状态 ...", file=sys.stderr)
+    try:
+        state = bridge.preflight(eprj3_path=eprj3, wait_seconds=args.wait_login)
+    except CLIError as exc:
+        print(f"错误：状态预检失败: {exc}", file=sys.stderr)
+        return 2
+    if not state.get("loaded"):
+        print("错误：EDA 编辑器未加载 workspace/工程。", file=sys.stderr)
+        print("      典型原因：客户端处于\"完全离线模式\"（Full Offline）。", file=sys.stderr)
+        print("      处理：设置(I) → 运行模式 切为半离线/在线后重试；", file=sys.stderr)
+        print("            或加 --wait-login 120 在命令等待期间完成切换。", file=sys.stderr)
+        print("            状态诊断可单独运行: python -m eprj3_doctor loginstate <工程.eprj3>", file=sys.stderr)
+        return 3
+    if not state.get("loggedIn"):
+        print("[i] 当前未登录嘉立创账号（占位账号 LCSC）。", file=sys.stderr)
+        print("    半离线模式下本地导出 BOM/网表/DRC 不受影响；在线协作/下单需登录。", file=sys.stderr)
+
+    try:
+        print("[1/3] 从真实工程导出 BOM/网表/DRC ...", file=sys.stderr)
+        out = bridge.export_all(eprj3_path=eprj3, out_dir=args.output_dir)
+        print(f"      导出目录: {Path(out['bom_path']).parent}", file=sys.stderr)
+    except CLIError as exc:
+        print(f"错误：CLI 导出失败: {exc}", file=sys.stderr)
+        return 1
+    except OSError as exc:
+        print(f"错误：导出文件落盘失败: {exc}", file=sys.stderr)
+        return 1
+
+    # 工程根目录：.eprj3 所在目录
+    root = eprj3.parent
+    export_dir = Path(out["bom_path"]).parent
+    report = _run_report(
+        root,
+        extra_checkers=[ConsistencyChecker(export_dir)],
+        cli_status={**status.to_dict(), "export": {
+            "bom": out["bom_path"], "netlist": out["netlist_path"], "drc": out["drc_path"],
+        }},
+    )
+    content = write_report(report, args.report_out, fmt=args.format)
+    if not args.report_out:
+        print(content)
+
+    failed = not report.passed or (args.strict and report.warning_count > 0)
+    return 1 if failed else 0
+
+
+def cmd_loginstate(args: argparse.Namespace) -> int:
+    status = LCedaBridge.detect()
+    if not status.available:
+        print(f"错误：未检测到 lceda-pro CLI。{status.note}", file=sys.stderr)
+        return 2
+
+    bridge = LCedaBridge()
+    eprj3 = Path(args.eprj3).expanduser() if args.eprj3 else None
+    if eprj3 is not None and not eprj3.exists():
+        print(f"错误：工程文件不存在: {eprj3}", file=sys.stderr)
+        return 2
+
+    try:
+        state = bridge.preflight(eprj3_path=eprj3, wait_seconds=args.wait)
+    except CLIError as exc:
+        print(f"错误：状态探测失败: {exc}", file=sys.stderr)
+        return 2
+
+    mode = state.get("mode")
+    mode_label = {"online": "在线", "half_offline": "半离线", "offline": "完全离线"}.get(mode, mode or "未知")
+    print(f"运行模式   : {mode_label}")
+    print(f"账号状态   : {'已登录: ' + str(state.get('username')) if state.get('loggedIn') else '未登录（占位账号 LCSC）'}")
+    print(f"工程加载   : {'是' if state.get('loaded') else '否'}")
+    print(f"当前工程   : {state.get('projectName') or ('已加载' if state.get('hasProject') else '未加载')}")
+    print(f"工作区     : {'已加载' if state.get('hasWorkspace') else '未加载'}")
+    if args.wait:
+        print(f"等待耗时   : {state.get('waitedSeconds', 0)}s")
+    if state.get("loaded"):
+        note = "" if state.get("loggedIn") else "（半离线模式下未登录也可本地导出 BOM/网表/DRC）"
+        print(f"结论       : 编辑器已就绪，可以直接运行 live 命令导出真实数据{note}。")
+        return 0
+    print("结论       : 编辑器未加载工程——典型原因是**完全离线模式**（Full Offline）。")
+    print("             处理：客户端 设置(I) → 运行模式 切为半离线/在线后重试；")
+    print("                   或加 --wait 120 在命令等待期间完成切换。")
+    return 3
+
+
+def cmd_probe(_args: argparse.Namespace) -> int:
+    status = LCedaBridge.detect()
+    print(f"CLI available : {status.available}")
+    print(f"executable    : {status.executable or '-'}")
+    print(f"version       : {status.version or '-'}")
+    print(f"note          : {status.note}")
+    return 0 if status.available else 2
+
+
+def cmd_selftest(_args: argparse.Namespace) -> int:
+    # 优先用包内自带示例（pip 安装后也能跑）；仓库开发模式回退 tests/fixtures
+    pkg_samples = Path(__file__).resolve().parent / "samples"
+    if (pkg_samples / "good_project").is_dir():
+        fixtures = pkg_samples
+    else:
+        here = Path(__file__).resolve().parent.parent
+        fixtures = here / "tests" / "fixtures"
+
+    def health(path: Path) -> tuple[bool, int]:
+        report = _run_report(path)
+        return report.passed, report.health_score
+
+    good_ok, good_score = health(fixtures / "good_project")
+    broken_ok, _ = health(fixtures / "broken_project")
+
+    print(f"good_project  : passed={good_ok}, health={good_score} (期望 passed=True)")
+    print(f"broken_project: passed={broken_ok} (期望 passed=False)")
+    if good_ok and not broken_ok:
+        print("SELFTEST OK")
+        return 0
+    print("SELFTEST FAILED")
+    return 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.command == "check":
+        return cmd_check(args)
+    if args.command == "live":
+        return cmd_live(args)
+    if args.command == "loginstate":
+        return cmd_loginstate(args)
+    if args.command == "probe":
+        return cmd_probe(args)
+    if args.command == "selftest":
+        return cmd_selftest(args)
+    parser.print_help()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -76,6 +76,20 @@
 - 确认 README 话题完整
 - 报名+提交截止：**2027-02-12**（现在动手时间充裕）
 
+### 体验门槛（对应官方须知"作品须能按照提交说明进行体验、测试或验证"）
+
+评委/任何人 30 秒体验路径，已实测验证：
+
+```bash
+pip install git+https://github.com/hongls68/eprj3-doctor.git
+eprj3-doctor selftest        # 包内自带示例工程自检，输出 SELFTEST OK
+```
+
+- 已提供 `pyproject.toml`，pip 安装后 `eprj3-doctor` 命令全局可用；
+- selftest 使用包内 `eprj3_doctor/samples/` 示例，**不依赖克隆仓库**；
+- 零安装路径（克隆后 `python -m eprj3_doctor`）同样保留，两条路径等价；
+- 临时 venv 实测：安装 → `--version` → `selftest` 全通过。
+
 ---
 
 ## 六、顺手薅的支线

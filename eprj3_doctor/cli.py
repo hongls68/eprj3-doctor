@@ -215,8 +215,13 @@ def cmd_probe(_args: argparse.Namespace) -> int:
 
 
 def cmd_selftest(_args: argparse.Namespace) -> int:
-    here = Path(__file__).resolve().parent.parent
-    fixtures = here / "tests" / "fixtures"
+    # 优先用包内自带示例（pip 安装后也能跑）；仓库开发模式回退 tests/fixtures
+    pkg_samples = Path(__file__).resolve().parent / "samples"
+    if (pkg_samples / "good_project").is_dir():
+        fixtures = pkg_samples
+    else:
+        here = Path(__file__).resolve().parent.parent
+        fixtures = here / "tests" / "fixtures"
 
     def health(path: Path) -> tuple[bool, int]:
         report = _run_report(path)

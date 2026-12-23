@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eprj3-doctor"
+dynamic = ["version"]
+description = "嘉立创EDA专业版 .eprj3 工程体检助手：静态扫描 + CLI 真实导出 + 一致性校验"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.9"
+authors = [{ name = "eprj3-doctor" }]
+keywords = ["lceda", "easyeda", "eprj3", "bom", "netlist", "drc", "eda"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Testing",
+]
+# 零运行时第三方依赖（纯标准库）；XLSX BOM 解析可选 openpyxl
+dependencies = []
+
+[project.optional-dependencies]
+xlsx = ["openpyxl"]
+
+[project.urls]
+Homepage = "https://github.com/hongls68/eprj3-doctor"
+Repository = "https://github.com/hongls68/eprj3-doctor"
+Issues = "https://github.com/hongls68/eprj3-doctor/issues"
+
+[project.scripts]
+eprj3-doctor = "eprj3_doctor.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "eprj3_doctor.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["eprj3_doctor*"]
+
+# selftest 内置示例工程（pip 安装后也能一键自检）
+[tool.setuptools.package-data]
+eprj3_doctor = ["samples/**/*", "samples/**/*/*"]

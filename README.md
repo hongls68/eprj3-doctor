@@ -78,7 +78,20 @@ python -m eprj3_doctor live tests/fixtures/real_project/prompt-badge-4layer.eprj
 - 仅标准库；解析 XLSX 时可选 `pip install openpyxl`（不装则自动跳过并提示）
 - 可选：嘉立创EDA专业版桌面客户端 v4.1.70+（用于 CLI 接入）
 
-## 安装
+## 安装 / 体验
+
+**方式一：pip 一行安装（推荐，30 秒体验，无需克隆仓库）**
+
+```bash
+pip install git+https://github.com/hongls68/eprj3-doctor.git
+
+eprj3-doctor selftest                          # 内置示例工程自检，验证安装
+eprj3-doctor check D:/work/你的工程目录          # 体检任意 .eprj3 工程
+```
+
+安装后 `eprj3-doctor` 命令全局可用；自检使用**包内自带示例工程**（`eprj3_doctor/samples/`），不依赖仓库目录结构。
+
+**方式二：源码直接运行（零安装）**
 
 ```bash
 git clone https://github.com/hongls68/eprj3-doctor.git
@@ -86,7 +99,7 @@ cd eprj3-doctor
 python -m eprj3_doctor --version
 ```
 
-无需 `pip install`，直接在仓库根目录运行即可。
+无需 `pip install`，直接在仓库根目录运行即可（`python -m eprj3_doctor` 与 `eprj3-doctor` 命令完全等价）。
 
 ## 快速开始
 
@@ -198,6 +211,7 @@ eprj3-doctor/
 │   ├── models.py            # 数据模型（Finding/Report/...）
 │   ├── scanner.py           # 工程目录扫描
 │   ├── report.py            # text/json 报告渲染
+│   ├── samples/             # 包内自带示例工程（pip 安装后 selftest 可用）
 │   └── checks/              # 检查器
 │       ├── base.py
 │       ├── integrity.py     # 完整性检查
@@ -205,6 +219,7 @@ eprj3-doctor/
 │       ├── netlist.py       # 网表悬空检查
 │       ├── schematic.py     # 真实原理图解析检查
 │       └── consistency.py   # CLI 真实数据一致性校验
+├── pyproject.toml           # pip 安装配置（console script: eprj3-doctor）
 ├── tests/
 │   ├── test_scanner.py      # 5 例
 │   ├── test_checks.py       # 6 例
