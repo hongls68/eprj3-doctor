@@ -233,7 +233,7 @@ def cmd_loginstate(args: argparse.Namespace) -> int:
 
 
 def cmd_ai(args: argparse.Namespace) -> int:
-    from .ai_explain import AIExplainError, PROVIDERS, explain
+    from .ai_explain import PROVIDERS, AIExplainError, explain
 
     root = Path(args.path).expanduser()
     report = _run_report(root)

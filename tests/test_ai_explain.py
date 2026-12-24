@@ -1,11 +1,11 @@
-# -*- coding: utf-8 -*-
 """AI 解读模块单元测试（mock HTTP，不消耗真实 API key）。"""
+
 import json
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from eprj3_doctor.ai_explain import AIExplainError, PROVIDERS, build_prompt, explain
+from eprj3_doctor.ai_explain import PROVIDERS, AIExplainError, build_prompt, explain
 from eprj3_doctor.cli import _run_report
 from eprj3_doctor.models import Finding, Report, Severity
 
