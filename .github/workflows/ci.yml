@@ -33,7 +33,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # ubuntu 钉 24.04：ubuntu-latest 新镜像暂无 Python 3.9 artifact
+        # （3.9.25 只有 22.04/24.04 构建），setup-python 会失败；
+        # 24.04 是长期支持镜像，3.9/3.11/3.13 artifact 齐全
+        os: [ubuntu-24.04, windows-latest]
         python-version: ["3.9", "3.11", "3.13"]
     # Windows runner 是西文 locale（cp1252），全 job 统一 UTF-8 IO，
     # 日志中文不乱码；产品代码另有 _harden_stdio 兜底（Bug #14）
