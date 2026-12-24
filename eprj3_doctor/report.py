@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .models import Finding, Report, Severity
+from .models import Report, Severity
 
 _SEVERITY_MARK = {
     Severity.ERROR: "✗",
@@ -25,7 +25,10 @@ def render_text(report: Report) -> str:
     lines.append(f"工程目录  : {report.project_root}")
     lines.append(f"体检结论  : {'通过 ✓' if report.passed else '未通过 ✗'}")
     lines.append(f"健康分    : {report.health_score}/100")
-    lines.append(f"问题统计  : ERROR={report.error_count}  WARNING={report.warning_count}  INFO={report.count(Severity.INFO)}")
+    lines.append(
+        f"问题统计  : ERROR={report.error_count}  "
+        f"WARNING={report.warning_count}  INFO={report.count(Severity.INFO)}"
+    )
     if report.meta:
         lines.append(f"元信息    : {json.dumps(report.meta, ensure_ascii=False)}")
     lines.append("-" * 64)

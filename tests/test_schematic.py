@@ -10,7 +10,6 @@
 这些数据全部来自真实工程文件，非预设结果。
 """
 import unittest
-from pathlib import Path
 
 from eprj3_doctor.checks.schematic import SchematicChecker
 from eprj3_doctor.models import ProjectInfo

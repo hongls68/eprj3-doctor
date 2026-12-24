@@ -37,10 +37,11 @@ import shutil
 import subprocess
 import tempfile
 import time
-from contextlib import contextmanager
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 
 class CLIError(RuntimeError):
@@ -166,7 +167,8 @@ try {
 } catch (e) {
   return { netText: '', name: '', size: 0, error: String(e) };
 }
-if (!f) return { netText: '', name: '', size: 0, error: 'empty project: getNetlistFile returned undefined' };
+if (!f) return { netText: '', name: '', size: 0,
+                 error: 'empty project: getNetlistFile returned undefined' };
 const txt = await f.text();
 return { netText: txt, name: f.name, size: f.size };
 """
@@ -294,7 +296,10 @@ class LCedaBridge:
         if not exe:
             return CLIStatus(
                 available=False,
-                note="未在 PATH 或常见安装目录中找到 lceda-pro/easyeda-pro。安装嘉立创EDA专业版桌面客户端 v4.1.70+ 后可启用真实工程导出。",
+                note=(
+                    "未在 PATH 或常见安装目录中找到 lceda-pro/easyeda-pro。"
+                    "安装嘉立创EDA专业版桌面客户端 v4.1.70+ 后可启用真实工程导出。"
+                ),
             )
         status = CLIStatus(available=True, executable=exe)
         probe = cls(exe, timeout=timeout)
@@ -389,10 +394,9 @@ class LCedaBridge:
         try:
             yield sid
         finally:
-            try:
+            # 关闭失败不掩盖主体异常
+            with suppress(CLIError):
                 self.close_session(sid)
-            except CLIError:
-                pass  # 关闭失败不掩盖主体异常
 
     # ---------- invoke ----------
     def invoke_code(self, session_id: str, code: str,

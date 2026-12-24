@@ -14,7 +14,7 @@ from collections import Counter
 from pathlib import Path
 
 from ..models import CheckResult, Finding, ProjectInfo, Severity
-from ..schematic_parser import SchematicParser, SchematicParseError
+from ..schematic_parser import SchematicParseError, SchematicParser
 from .base import Checker
 
 

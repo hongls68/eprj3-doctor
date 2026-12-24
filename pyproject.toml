@@ -33,6 +33,18 @@ Issues = "https://github.com/hongls68/eprj3-doctor/issues"
 [project.scripts]
 eprj3-doctor = "eprj3_doctor.cli:main"
 
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+# 工业级门禁：核心正确性(F/E/W) + import 管理(I/UP) + 陷阱预防(B) + 化简(SIM/C4/RET)
+# 不启用 T20：CLI 报告的 print 输出是产品行为，不是调试残留
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RET"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]  # 测试里 assert 永远为真写法是刻意模式
+
 [tool.setuptools.dynamic]
 version = { attr = "eprj3_doctor.__version__" }
 

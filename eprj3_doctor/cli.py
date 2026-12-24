@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .checks import ConsistencyChecker, DEFAULT_CHECKERS
+from .checks import DEFAULT_CHECKERS, ConsistencyChecker
 from .cli_bridge import CLIError, LCedaBridge
 from .models import Report
 from .report import write_report
@@ -30,7 +30,10 @@ from .scanner import ProjectScanner
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="eprj3-doctor",
-        description="嘉立创EDA .eprj3 工程体检助手 — 完整性、BOM 立创编号、网表悬空与真实工程一致性校验。",
+        description=(
+            "嘉立创EDA .eprj3 工程体检助手 — 完整性、BOM 立创编号、"
+            "网表悬空与真实工程一致性校验。"
+        ),
     )
     parser.add_argument("--version", action="version", version=f"eprj3-doctor {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -39,7 +42,9 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("path", help="工程根目录（包含 .eprj3 的文件夹工程）")
     check.add_argument("-f", "--format", choices=["text", "json"], default="text", help="报告格式")
     check.add_argument("-o", "--output", help="报告输出文件路径（不指定则打印到 stdout）")
-    check.add_argument("--strict", action="store_true", help="存在 WARNING 也视为失败（退出码非 0）")
+    check.add_argument(
+        "--strict", action="store_true", help="存在 WARNING 也视为失败（退出码非 0）",
+    )
     check.add_argument("--cli-export-dir", help="CLI 导出目录；提供后追加真实工程一致性校验")
 
     live = sub.add_parser("live", help="用真实 lceda-pro CLI 从工程导出数据后体检")
@@ -133,11 +138,13 @@ def cmd_live(args: argparse.Namespace) -> int:
         print("      典型原因：客户端处于\"完全离线模式\"（Full Offline）。", file=sys.stderr)
         print("      处理：设置(I) → 运行模式 切为半离线/在线后重试；", file=sys.stderr)
         print("            或加 --wait-login 120 在命令等待期间完成切换。", file=sys.stderr)
-        print("            状态诊断可单独运行: python -m eprj3_doctor loginstate <工程.eprj3>", file=sys.stderr)
+        print("            状态诊断可单独运行: "
+              "python -m eprj3_doctor loginstate <工程.eprj3>", file=sys.stderr)
         return 3
     if not state.get("loggedIn"):
         print("[i] 当前未登录嘉立创账号（占位账号 LCSC）。", file=sys.stderr)
-        print("    半离线模式下本地导出 BOM/网表/DRC 不受影响；在线协作/下单需登录。", file=sys.stderr)
+        print("    半离线模式下本地导出 BOM/网表/DRC 不受影响；"
+              "在线协作/下单需登录。", file=sys.stderr)
 
     try:
         print("[1/3] 从真实工程导出 BOM/网表/DRC ...", file=sys.stderr)
@@ -187,11 +194,18 @@ def cmd_loginstate(args: argparse.Namespace) -> int:
         return 2
 
     mode = state.get("mode")
-    mode_label = {"online": "在线", "half_offline": "半离线", "offline": "完全离线"}.get(mode, mode or "未知")
+    mode_label = {
+        "online": "在线", "half_offline": "半离线", "offline": "完全离线",
+    }.get(mode, mode or "未知")
     print(f"运行模式   : {mode_label}")
-    print(f"账号状态   : {'已登录: ' + str(state.get('username')) if state.get('loggedIn') else '未登录（占位账号 LCSC）'}")
+    if state.get("loggedIn"):
+        account = "已登录: " + str(state.get("username"))
+    else:
+        account = "未登录（占位账号 LCSC）"
+    print(f"账号状态   : {account}")
     print(f"工程加载   : {'是' if state.get('loaded') else '否'}")
-    print(f"当前工程   : {state.get('projectName') or ('已加载' if state.get('hasProject') else '未加载')}")
+    project = state.get("projectName") or ("已加载" if state.get("hasProject") else "未加载")
+    print(f"当前工程   : {project}")
     print(f"工作区     : {'已加载' if state.get('hasWorkspace') else '未加载'}")
     if args.wait:
         print(f"等待耗时   : {state.get('waitedSeconds', 0)}s")

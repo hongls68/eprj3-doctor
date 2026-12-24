@@ -13,7 +13,6 @@ import unittest
 from pathlib import Path
 
 from eprj3_doctor.checks.consistency import ConsistencyChecker
-from eprj3_doctor.models import ProjectInfo, Severity
 from eprj3_doctor.scanner import ProjectScanner
 
 from ._helper import FIXTURES
@@ -40,7 +39,8 @@ class TestConsistency(unittest.TestCase):
                 "[GND]\n[3V3]\n[LED_ANODE]\n", encoding="utf-8",
             )
             (d / "DRC.cli.json").write_text(
-                json.dumps({"passed": True, "violationCount": 0, "violations": []}), encoding="utf-8",
+                json.dumps({"passed": True, "violationCount": 0, "violations": []}),
+                encoding="utf-8",
             )
             codes = run_consistency(FIXTURES / "good_project", d)
             self.assertIn("CONS_BOM_MATCH", codes)
@@ -52,7 +52,9 @@ class TestConsistency(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
             (d / "BOM.cli.csv").write_text(
-                "Designator\tSupplier Part\nR1\tC25742\nC1\tC14663\n", encoding="utf-8",  # 少了 R2/U1
+                "Designator\tSupplier Part\nR1\tC25742\n"  # 少了 R2/U1
+                "C1\tC14663\n",
+                encoding="utf-8",
             )
             codes = run_consistency(FIXTURES / "good_project", d)
             self.assertIn("CONS_BOM_STALE_REFS", codes)
@@ -61,8 +63,9 @@ class TestConsistency(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
             (d / "BOM.cli.csv").write_text(
-                "Designator\tSupplier Part\nR1\tC25742\nR2\tC25804\nC1\tC14663\nU1\tC2916772\nU2\tC12345\n",
-                encoding="utf-8",  # 多了 U2
+                "Designator\tSupplier Part\nR1\tC25742\nR2\tC25804\n"
+                "C1\tC14663\nU1\tC2916772\nU2\tC12345\n",  # 多了 U2
+                encoding="utf-8",
             )
             codes = run_consistency(FIXTURES / "good_project", d)
             self.assertIn("CONS_BOM_MISSING_REFS", codes)

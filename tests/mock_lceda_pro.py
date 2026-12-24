@@ -108,7 +108,8 @@ def main() -> int:
             }
         elif "eprj3-netlist" in code:
             value = {
-                "netText": "[GND]\nU1-GND C1-2 R2-2\n[3V3]\nU1-VDD C1-1 R1-1\n[LED_ANODE]\nR1-2 U1-PA0\n",
+                "netText": "[GND]\nU1-GND C1-2 R2-2\n[3V3]\nU1-VDD C1-1 R1-1\n"
+                           "[LED_ANODE]\nR1-2 U1-PA0\n",
                 "name": "NET.enet",
                 "size": 88,
             }

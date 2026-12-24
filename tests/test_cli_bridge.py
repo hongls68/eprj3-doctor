@@ -15,11 +15,10 @@ import unittest
 from pathlib import Path
 
 from eprj3_doctor.cli_bridge import (
-    CLIError,
-    LCedaBridge,
-    InvokeResult,
     _JS_BOM,
     _JS_NETLIST,
+    CLIError,
+    LCedaBridge,
 )
 
 MOCK = Path(__file__).resolve().parent / "mock_lceda_pro.py"
@@ -82,7 +81,8 @@ class TestCLIBridge(unittest.TestCase):
             def _cmd(self, args: list[str]) -> list[str]:
                 # 让 invoke 返回 ok:true 但空 value
                 return [sys.executable, "-c",
-                        "import sys,json;sys.stdin.read();print(json.dumps({'ok':True,'value':{},'logs':[],'durationMs':1}))",
+                        "import sys,json;sys.stdin.read();"
+                        "print(json.dumps({'ok':True,'value':{},'logs':[],'durationMs':1}))",
                         *args]
         bad = BadBridge(executable="x", timeout=10)
         with self.assertRaises(CLIError):
@@ -126,7 +126,6 @@ class TestCLIBridge(unittest.TestCase):
         self.assertEqual(state["projectName"], "mock-project")
 
     def test_export_all_includes_xlsx_and_pcb_drc(self) -> None:
-        import base64 as b64
         with tempfile.TemporaryDirectory() as td:
             out = self._bridge().export_all(out_dir=td)
             self.assertEqual(out.get("skipped"), [])

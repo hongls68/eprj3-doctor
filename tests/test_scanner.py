@@ -4,7 +4,6 @@
 并对非法路径给出正确异常。
 """
 import unittest
-from pathlib import Path
 
 from eprj3_doctor.scanner import ProjectScanner
 

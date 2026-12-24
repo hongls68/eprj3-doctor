@@ -86,7 +86,10 @@ class ConsistencyChecker(Checker):
 
         # 2) BOM 位号集合对比
         cli_bom = self._first_file(cli_dir, ("BOM*.csv", "*.cli.csv"))
-        static_bom = next((root / rel for rel in info.bom_files if rel.lower().endswith(".csv")), None)
+        static_bom = next(
+            (root / rel for rel in info.bom_files if rel.lower().endswith(".csv")),
+            None,
+        )
         if cli_bom and static_bom and static_bom.exists():
             cli_refs = self._bom_refs(cli_bom)
             static_refs = self._bom_refs(static_bom)
@@ -97,7 +100,10 @@ class ConsistencyChecker(Checker):
                     findings.append(Finding(
                         severity=Severity.ERROR,
                         code="CONS_BOM_STALE_REFS",
-                        message=f"静态 BOM 含 {len(missing)} 个真实工程已不存在的位号: {', '.join(missing[:10])}。",
+                        message=(
+                            f"静态 BOM 含 {len(missing)} 个真实工程已不存在的位号: "
+                            f"{', '.join(missing[:10])}。"
+                        ),
                         location=str(static_bom.relative_to(root)),
                         suggestion="重新从嘉立创EDA导出 BOM，覆盖工程目录里的旧文件。",
                     ))
@@ -105,7 +111,10 @@ class ConsistencyChecker(Checker):
                     findings.append(Finding(
                         severity=Severity.ERROR,
                         code="CONS_BOM_MISSING_REFS",
-                        message=f"真实工程新增了 {len(added)} 个位号，静态 BOM 未同步: {', '.join(added[:10])}。",
+                        message=(
+                            f"真实工程新增了 {len(added)} 个位号，静态 BOM 未同步: "
+                            f"{', '.join(added[:10])}。"
+                        ),
                         location=str(static_bom.relative_to(root)),
                         suggestion="重新导出 BOM 以包含最新器件。",
                     ))
@@ -174,7 +183,10 @@ class ConsistencyChecker(Checker):
         except csv.Error:
             dialect = csv.excel_tab if "\t" in sample else csv.excel
         try:
-            rows = [r for r in csv.reader(sample.splitlines(), dialect) if any(c.strip() for c in r)]
+            rows = [
+                r for r in csv.reader(sample.splitlines(), dialect)
+                if any(c.strip() for c in r)
+            ]
         except csv.Error:
             return refs
         if not rows:

@@ -96,7 +96,10 @@ class BOMChecker(Checker):
                     findings.append(Finding(
                         severity=Severity.ERROR,
                         code="BOM_MISSING_LCSC",
-                        message=f"位号 {item.ref or '<空>'} 缺少合法立创编号（应为 C+数字，如 C25804）。",
+                        message=(
+                            f"位号 {item.ref or '<空>'} 缺少合法立创编号"
+                            "（应为 C+数字，如 C25804）。"
+                        ),
                         location=f"{rel} :: {item.ref}",
                         suggestion="在嘉立创EDA中为该器件选择立创商城有货的型号，重新导出 BOM。",
                     ))
@@ -187,8 +190,9 @@ class BOMChecker(Checker):
             return items, findings
 
         for row in rows[1:]:
-            def cell(idx: int | None) -> str:
-                return row[idx].strip() if idx is not None and idx < len(row) else ""
+            # 默认参数绑定当前 row：避免闭包捕获循环变量的经典隐患（ruff B023）
+            def cell(idx: int | None, _row: list[str] = row) -> str:
+                return _row[idx].strip() if idx is not None and idx < len(_row) else ""
 
             # 跳过表头重复行或合计行
             ref = cell(ref_idx)
@@ -254,8 +258,9 @@ class BOMChecker(Checker):
             return items, findings
 
         for row in rows[1:]:
-            def cell(idx: int | None) -> str:
-                return row[idx].strip() if idx is not None and idx < len(row) else ""
+            # 默认参数绑定当前 row：避免闭包捕获循环变量的经典隐患（ruff B023）
+            def cell(idx: int | None, _row: list[str] = row) -> str:
+                return _row[idx].strip() if idx is not None and idx < len(_row) else ""
 
             ref = cell(ref_idx)
             if not ref or _norm(ref) in ("合计", "total", "位号"):
