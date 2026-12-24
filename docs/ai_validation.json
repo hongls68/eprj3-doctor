@@ -1,0 +1,19 @@
+{
+  "project_root": "C:\\Users\\27404\\WorkBuddy\\DESKTOP-35EKCR6\\2026-12-18-09-53-21\\eprj3-doctor\\tests\\fixtures\\bad_bom_project",
+  "health_score": 51,
+  "passed": false,
+  "vendors": [
+    "DeepSeek"
+  ],
+  "results": [
+    {
+      "provider": "deepseek",
+      "vendor": "DeepSeek",
+      "model": "deepseek-chat",
+      "explanation": "**1) 最优先修复**\n- C1、U1 缺合法立创编号（ERROR）：SMT 无法匹配料号，直接卡单。\n- R1 在 BOM 重复 2 次（ERROR）：会重复贴装/数量翻倍，属硬性错误。\n- NC_PIN 单引脚（WARNING）：需确认是测试点还是漏连。\n\n**2) 下单/贴片风险**\n- 缺编号器件会被判为“无料/待确认”，导致整单退回或人工补料延误。\n- R1 重复会使贴片数量与坐标冲突，可能错贴、多贴，返修成本高。\n- NC_PIN 若为漏连，板子功能异常但体检不拦，属隐性风险。\n\n**3) 修复步骤**\n1. 在嘉立创EDA中为 C1、U1 选定立创商城有货型号，确认编号为 C+数字。\n2. 打开 BOM.csv 删除 R1 重复行，核对位号唯一。\n3. 确认 NC_PIN 用途：测试点则标注，否则补连接。\n4. 重新导出 BOM 与网表，复跑体检至 ERROR=0 再下单。",
+      "elapsed_seconds": 3.05,
+      "prompt_tokens": 404,
+      "completion_tokens": 268
+    }
+  ]
+}

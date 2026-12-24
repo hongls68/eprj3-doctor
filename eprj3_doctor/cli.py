@@ -5,6 +5,7 @@
     live        通过真实 lceda-pro CLI 从工程导出 BOM/网表/DRC 后体检
                 （前置检查登录/加载状态，未登录时退出码 3 并给指引）
     loginstate  探测编辑器登录/工程加载状态（live 的前置条件）
+    ai          用大模型解读体检报告（可选增强，支持 DeepSeek/通义等）
     probe       探测本机 lceda-pro CLI 是否可用
     selftest    对内置示例工程自检
 
@@ -64,6 +65,15 @@ def build_parser() -> argparse.ArgumentParser:
                             help="可选 .eprj3 工程路径；提供时打开该工程探测")
     loginstate.add_argument("--wait", type=int, default=0, metavar="秒",
                             help="等待登录的最长秒数（每 3 秒轮询）")
+
+    ai = sub.add_parser("ai", help="用大模型解读体检报告（可选增强）")
+    ai.add_argument("path", help="工程根目录")
+    ai.add_argument("--provider", default="deepseek",
+                    help="厂商: deepseek/qwen/kimi/glm/doubao，或 all（遍历所有已配置 key 的厂商）")
+    ai.add_argument("--api-key", help="API key（也可设对应环境变量，如 DEEPSEEK_API_KEY）")
+    ai.add_argument("--model", help="覆盖默认模型名")
+    ai.add_argument("--out", help="把验证结果（JSON，不含 key）写入文件")
+    ai.add_argument("--timeout", type=int, default=60)
 
     sub.add_parser("probe", help="探测本机 lceda-pro CLI 是否可用")
     sub.add_parser("selftest", help="对内置示例工程自检，验证安装是否正确")
@@ -220,6 +230,50 @@ def cmd_loginstate(args: argparse.Namespace) -> int:
     return 3
 
 
+def cmd_ai(args: argparse.Namespace) -> int:
+    import json
+    import os
+
+    from .ai_explain import AIExplainError, PROVIDERS, explain
+
+    root = Path(args.path).expanduser()
+    report = _run_report(root)
+    if args.provider == "all":
+        targets = [p for p, preset in PROVIDERS.items()
+                   if args.api_key or os.environ.get(preset["env"])]
+        if not targets:
+            print("错误：未配置任何厂商的 API key。", file=sys.stderr)
+            return 2
+    else:
+        targets = [args.provider]
+
+    results = []
+    for name in targets:
+        try:
+            res = explain(report, provider=name, api_key=args.api_key,
+                          model=args.model, timeout=args.timeout)
+            results.append(res.to_dict())
+            print(f"=== {res.vendor} ({res.model}) ===")
+            print(res.explanation)
+            print(f"[耗时 {res.elapsed_seconds:.2f}s, tokens {res.prompt_tokens}/{res.completion_tokens}]")
+        except AIExplainError as exc:
+            print(f"错误：{exc}", file=sys.stderr)
+            if not results:
+                return 1
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        with open(args.out, "w", encoding="utf-8") as fh:
+            json.dump({
+                "project_root": report.project_root,
+                "health_score": report.health_score,
+                "passed": report.passed,
+                "vendors": [r["vendor"] for r in results],
+                "results": results,
+            }, fh, ensure_ascii=False, indent=2)
+        print(f"验证记录已写入: {args.out}")
+    return 0 if results else 1
+
+
 def cmd_probe(_args: argparse.Namespace) -> int:
     status = LCedaBridge.detect()
     print(f"CLI available : {status.available}")
@@ -282,6 +336,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_live(args)
     if args.command == "loginstate":
         return cmd_loginstate(args)
+    if args.command == "ai":
+        return cmd_ai(args)
     if args.command == "probe":
         return cmd_probe(args)
     if args.command == "selftest":

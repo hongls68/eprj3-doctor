@@ -1,0 +1,168 @@
+"""用大模型对体检报告做自然语言解读（可选增强，零第三方依赖）。
+
+通过 OpenAI 兼容 /chat/completions 接口调用多家国产模型厂商：
+    deepseek   DeepSeek      https://api.deepseek.com/chat/completions
+    qwen       通义千问      https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
+    kimi       Moonshot      https://api.moonshot.cn/v1/chat/completions
+    glm        智谱 GLM      https://open.bigmodel.cn/api/paas/v4/chat/completions
+    doubao     豆包          https://ark.cn-beijing.volces.com/api/v3/chat/completions
+
+API key 从参数或环境变量读取（DEEPSEEK_API_KEY / DASHSCOPE_API_KEY 等），
+绝不写入日志或报告。网络不可用时不影响核心体检功能。
+"""
+from __future__ import annotations
+
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from typing import Any
+
+from .models import Report
+
+PROVIDERS: dict[str, dict[str, str]] = {
+    "deepseek": {
+        "name": "DeepSeek",
+        "base_url": "https://api.deepseek.com/chat/completions",
+        "model": "deepseek-chat",
+        "env": "DEEPSEEK_API_KEY",
+    },
+    "qwen": {
+        "name": "通义千问",
+        "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        "model": "qwen-plus",
+        "env": "DASHSCOPE_API_KEY",
+    },
+    "kimi": {
+        "name": "Kimi",
+        "base_url": "https://api.moonshot.cn/v1/chat/completions",
+        "model": "moonshot-v1-8k",
+        "env": "MOONSHOT_API_KEY",
+    },
+    "glm": {
+        "name": "智谱 GLM",
+        "base_url": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+        "model": "glm-4-flash",
+        "env": "ZHIPU_API_KEY",
+    },
+    "doubao": {
+        "name": "豆包",
+        "base_url": "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+        "model": "doubao-pro-32k",
+        "env": "ARK_API_KEY",
+    },
+}
+
+SYSTEM_PROMPT = (
+    "你是嘉立创EDA专业版工程交付前的资深硬件工程审查助手。"
+    "基于 eprj3-doctor 给出的结构化体检结果，用简洁中文给出："
+    "1) 最优先修复的 2-3 个问题及原因；"
+    "2) 对下单/贴片的具体风险；"
+    "3) 可执行的修复步骤。"
+    "只依据给定事实，不要编造未出现的器件或错误，控制在 250 字内。"
+)
+
+
+class AIExplainError(RuntimeError):
+    """模型调用失败。"""
+
+
+@dataclass
+class AIResult:
+    provider: str
+    vendor: str
+    model: str
+    explanation: str
+    elapsed_seconds: float
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "provider": self.provider,
+            "vendor": self.vendor,
+            "model": self.model,
+            "explanation": self.explanation,
+            "elapsed_seconds": round(self.elapsed_seconds, 2),
+            "prompt_tokens": self.prompt_tokens,
+            "completion_tokens": self.completion_tokens,
+        }
+
+
+def build_prompt(report: Report, max_findings: int = 25) -> str:
+    """把体检报告压缩成适合模型的紧凑事实清单。"""
+    lines = [
+        "工程目录: %s" % os.path.basename(report.project_root.rstrip("/\\")),
+        "体检结论: %s  健康分: %d/100  ERROR=%d WARNING=%d INFO=%d" % (
+            "通过" if report.passed else "未通过",
+            report.health_score,
+            report.error_count,
+            report.warning_count,
+            len(report.findings) - report.error_count - report.warning_count,
+        ),
+        "问题清单:",
+    ]
+    for f in report.findings[:max_findings]:
+        lines.append("- [%s][%s] %s | 位置: %s | 建议: %s" % (
+            f.severity.value, f.code, f.message, f.location or "-", f.suggestion or "-"))
+    if len(report.findings) > max_findings:
+        lines.append("... 另有 %d 条未列出" % (len(report.findings) - max_findings))
+    return "\n".join(lines)
+
+
+def explain(report: Report, provider: str = "deepseek",
+            api_key: str | None = None, model: str | None = None,
+            timeout: int = 60) -> AIResult:
+    """调用指定厂商的 OpenAI 兼容接口，返回 AI 解读结果。"""
+    if provider not in PROVIDERS:
+        raise AIExplainError("未知厂商 %s，可选: %s" % (provider, ", ".join(PROVIDERS)))
+    preset = PROVIDERS[provider]
+    key = api_key or os.environ.get(preset["env"], "")
+    if not key:
+        raise AIExplainError("缺少 %s 的 API key：传 --api-key 或设置环境变量 %s" % (
+            preset["name"], preset["env"]))
+
+    payload = {
+        "model": model or preset["model"],
+        "temperature": 0.2,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": build_prompt(report)},
+        ],
+    }
+    req = urllib.request.Request(
+        preset["base_url"],
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + key,
+        },
+        method="POST",
+    )
+    t0 = time.monotonic()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")[:300]
+        raise AIExplainError("%s HTTP %d: %s" % (preset["name"], exc.code, detail)) from exc
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        raise AIExplainError("%s 调用失败: %s" % (preset["name"], exc)) from exc
+    elapsed = time.monotonic() - t0
+
+    try:
+        text = body["choices"][0]["message"]["content"].strip()
+    except (KeyError, IndexError, TypeError) as exc:
+        raise AIExplainError("%s 返回格式异常: %s" % (preset["name"], str(body)[:200])) from exc
+    usage = body.get("usage") or {}
+    return AIResult(
+        provider=provider,
+        vendor=preset["name"],
+        model=payload["model"],
+        explanation=text,
+        elapsed_seconds=elapsed,
+        prompt_tokens=usage.get("prompt_tokens", 0),
+        completion_tokens=usage.get("completion_tokens", 0),
+    )
