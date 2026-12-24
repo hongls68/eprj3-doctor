@@ -1,0 +1,67 @@
+# Changelog
+
+本项目所有重要变更都记录在此文件。
+
+格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
+版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-19
+
+### 新增
+
+- **pip 一键安装体验路径**：`pyproject.toml`（setuptools 构建、零运行时依赖），
+  评委/用户可 `pip install git+https://github.com/hongls68/eprj3-doctor.git`
+  30 秒上手；安装后提供 `eprj3-doctor` 命令行入口。
+- **包内示例工程** `eprj3_doctor/samples/`：`pip install` 后
+  `eprj3-doctor selftest` 不再依赖源码仓库的 `tests/fixtures/`。
+- **fuzz 鲁棒性门禁** `tests/test_fuzz_robustness.py`（14 测试）：
+  手工边界语料 26 条 + 固定种子伪随机语料 + 逐字节截断扫描；
+  断言任何畸形 BOM/网表/原理图输入只产出 Finding，不抛未捕获异常。
+- **CI 工业级门禁**：新增 lint job（ruff + mypy 双门禁）；测试矩阵扩为
+  ubuntu/windows × Python 3.9/3.11/3.13；CI 改走真实 `pip install -e ".[xlsx]"`
+  路径并检查 console script；coverage 度量生产代码（当前 83.4%）。
+- **可选 XLSX 支持**：`pip install eprj3-doctor[xlsx]` 安装 openpyxl 后可直接
+  体检 XLSX 格式 BOM。
+
+### 修复
+
+- **Bug #12（fuzz 挖出）**：`.enet` 网表 `components[id].props` 为字符串时
+  `AttributeError` 崩溃 → 类型防御，畸形结构降级为 Finding。
+- **Bug #13（fuzz 挖出）**：畸形 `.esch2` 中 ATTR 记录 `key` 为 list/dict 时
+  unhashable `TypeError` 崩溃 → key 强制 `str()` 归一化。
+- **Bug #10/#11**：网表检查器 `_looks_protel_bracket` 用 `fullmatch` 导致
+  Protel 内联格式 `[NETNAME] pin1 pin2` 被误判为非法 JSON，报
+  `NET_READ_FAILED`；改为 `re.match` 前缀匹配，并补齐括号格式解析
+  （声明行 + 归属引脚行、内联引脚两种变体），修复 `NET_EMPTY` 误报。
+- `bom.py` 闭包捕获循环变量的 B023 隐患（默认参数绑定，2 处）。
+- `cli.py` 运行模式字段 `Any | None` 类型歧义（`str()` 归一化）。
+- `schematic.py` `refs` 变量 str→list 类型冲突（重命名 `all_refs`）。
+
+### 工程化
+
+- **ruff 全量清零**：规则集 E/F/W/I/UP/B/SIM/C4/RET，line-length=100，
+  target py39；修复 E501×20、F401×8、B023×2、SIM 系列×4 等，输出逐字节不变。
+- **mypy 生产代码全绿**：15 个源文件零错误；`[tool.mypy]` 门禁配置入
+  `pyproject.toml`。
+- 仓库卫生：移除误提交的 `build/` 产物，`.gitignore` 补 `build/`、`dist/`、
+  `docs/live_proof/`。
+- 测试规模 62 → 81（67 回归 + 14 fuzz），全量约 85 秒。
+
+## [0.1.0] - 2026-12-18
+
+### 新增
+
+- 首个公开版本：`.eprj3` 工程静态体检（BOM 立创编号/位号唯一性、网表悬空
+  网络、工程完整性、真实 `.esch2` 原理图三表关联解析）。
+- `check` / `live` / `loginstate` / `selftest` 四个 CLI 命令；文本与 JSON
+  双格式报告；健康分模型。
+- 通过 lceda-pro CLI 桥接真实嘉立创EDA专业版会话，导出真实 BOM/网表/DRC
+  后体检（live 模式），含未登录快速失败预检。
+- 真实工程验证：官方教程"提示符徽章"四层板（294 器件、74 网络、1MB .enet），
+  检出 2 处真实 DRC 违规。
+
+[Unreleased]: https://github.com/hongls68/eprj3-doctor/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.0
+[0.1.0]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.1.0

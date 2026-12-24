@@ -186,7 +186,9 @@ python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录
 python -m unittest discover -s tests -t . -v
 ```
 
-共 **67 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock，含 XLSX/PCB DRC/双版本 API 根兜底）、一致性校验、`live` 端到端流程与编辑器状态预检；另有 17 个专项回归案例（`tests/test_regressions.py`）锁定列名错配、合并位号查重、`.enet` 解析、网表括号格式、GBK 回退、非法路径退出码等已修复问题。当前全部通过，并由 **GitHub Actions CI**（Python 3.10 / 3.13 双版本矩阵）在每次 push 时自动复跑，CI 中还包含对真实工程 fixture 的体检断言。
+共 **81 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock，含 XLSX/PCB DRC/双版本 API 根兜底）、一致性校验、`live` 端到端流程与编辑器状态预检；另有 17 个专项回归案例（`tests/test_regressions.py`）锁定列名错配、合并位号查重、`.enet` 解析、网表括号格式、GBK 回退、非法路径退出码等已修复问题，以及 14 个 **fuzz 鲁棒性案例**（`tests/test_fuzz_robustness.py`）验证畸形/截断/随机输入下解析器只报告不崩溃。当前全部通过，生产代码测试覆盖率达 **83%**。
+
+质量由 **GitHub Actions CI** 三重门禁保障：① ruff + mypy 静态检查；② ubuntu/windows × Python 3.9/3.11/3.13 测试矩阵（真实 `pip install` 路径 + console script 验证）；③ 真实工程 fixture 体检断言。每次 push 自动复跑，详见 [.github/workflows/ci.yml](.github/workflows/ci.yml) 与 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 演示视频与证据
 

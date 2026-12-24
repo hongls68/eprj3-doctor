@@ -87,12 +87,14 @@ i [SCHEMATIC] SCH_REAL_DATA [sch/Schematic1/P1.esch2]
   轻量合成工程，用于单元测试覆盖各类问题分支（快、确定性强）。
 - `tests/fixtures/real_project`：**真实工程**，用于证明真实数据接入能力。
 
-测试套件共 **67 个用例**，其中 `test_schematic.py` 的 5 个用例专门验证
+测试套件共 **81 个用例**，其中 `test_schematic.py` 的 5 个用例专门验证
 真实工程解析（294 器件、立创编号、位号、连线统计），`test_loginstate.py`
 的 6 个用例验证编辑器状态预检与快速失败，`test_cli_bridge.py` 的 15 个用例
 验证完整 CLI 调用链（含双版本 API 根兜底、XLSX/PCB DRC 导出），
-`test_regressions.py` 的 12 个用例锁定审计修复（BOM 列名错配、合并位号
-查重、嘉立创 `.enet` 真实网表格式解析、GBK 回退、非法路径退出码等）。全部通过。
+`test_regressions.py` 的 17 个用例锁定审计修复（BOM 列名错配、合并位号
+查重、嘉立创 `.enet` 真实网表格式解析、GBK 回退、非法路径退出码等），
+`test_fuzz_robustness.py` 的 14 个用例验证畸形/截断/随机输入下解析器
+只报告不崩溃。全部通过，生产代码覆盖率 83%。
 
 ## 五、结论
 
