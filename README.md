@@ -192,7 +192,7 @@ python -m unittest discover -s tests -t . -v
 
 ## 演示视频与证据
 
-- `docs/demo-real-terminal.mp4` — **真实终端录屏**：在 Windows 控制台里真实执行 selftest / 坏 BOM 检出 / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 全量测试，无任何后期加工；
+- `docs/demo-real-terminal.mp4` — **真实终端录屏 + 中文分段说明**：终端部分在 Windows 控制台真实执行 selftest / 坏 BOM 检出 / **DeepSeek AI 修复建议** / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 全量 89 项测试，另加中文片头片尾与分段标题，所有数字均来自真实产物；
 - `video/eprj3-doctor-demo.mp4` — 分镜解说版（场景、操作、异常处理、完成情况）；
 - `docs/live_export/` — **`live` 命令从真实 EDA 工程导出的 BOM/网表/DRC 产物**（含真实立创编号与真实 DRC 违规记录）；
 - `docs/real_project_report.json` — 对官方教程真实四层板工程（294 器件）的体检 JSON 输出，可直接核对；

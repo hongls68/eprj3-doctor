@@ -20,9 +20,19 @@ debug.log
 # 现场复现验证目录（内容与 docs/live_export/ 逐字节一致，不重复入库）
 docs/live_proof/
 
-# 视频渲染中间帧（由 make_video.py 生成，不入库）
+# 视频渲染中间帧与录屏合成中间产物（成片在 docs/demo-real-terminal.mp4）
 video/_frames/
 video/_check*.png
+video/terminal_raw.mp4
+video/terminal_labeled.mp4
+video/intro.mp4
+video/outro.mp4
+video/intro.png
+video/outro.png
+video/bar_*.png
+video/concat.txt
+video/record_meta.txt
+video/stage_times.txt
 
 # 编辑器 / 系统
 .vscode/
