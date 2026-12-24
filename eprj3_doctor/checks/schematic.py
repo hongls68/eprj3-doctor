@@ -82,8 +82,8 @@ class SchematicChecker(Checker):
                 ))
 
             # 位号重复（真实数据）
-            refs = [c.ref for c in real_bom if c.ref and not c.ref.endswith("?")]
-            for ref, cnt in Counter(refs).items():
+            all_refs = [c.ref for c in real_bom if c.ref and not c.ref.endswith("?")]
+            for ref, cnt in Counter(all_refs).items():
                 if cnt > 1:
                     findings.append(Finding(
                         severity=Severity.ERROR,

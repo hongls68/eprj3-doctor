@@ -45,6 +45,16 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RET"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["B011"]  # 测试里 assert 永远为真写法是刻意模式
 
+[tool.mypy]
+# 生产代码（eprj3_doctor 包）全量类型检查；测试代码不强制
+# 注：mypy 2.x 最低支持 3.10 目标；生产代码全部带 from __future__ import annotations，
+# 3.9 运行时兼容性由 ruff target-version=py39 与 requires-python 保证
+python_version = "3.10"
+strict_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true
+
 [tool.setuptools.dynamic]
 version = { attr = "eprj3_doctor.__version__" }
 

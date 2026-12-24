@@ -193,7 +193,7 @@ def cmd_loginstate(args: argparse.Namespace) -> int:
         print(f"错误：状态探测失败: {exc}", file=sys.stderr)
         return 2
 
-    mode = state.get("mode")
+    mode = str(state.get("mode") or "")
     mode_label = {
         "online": "在线", "half_offline": "半离线", "offline": "完全离线",
     }.get(mode, mode or "未知")
