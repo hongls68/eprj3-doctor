@@ -161,7 +161,7 @@ def explain(report: Report, provider: str = "deepseek",
     return AIResult(
         provider=provider,
         vendor=preset["name"],
-        model=payload["model"],
+        model=model or preset["model"],
         explanation=text,
         elapsed_seconds=elapsed,
         prompt_tokens=usage.get("prompt_tokens", 0),
