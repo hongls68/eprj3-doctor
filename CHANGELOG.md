@@ -9,6 +9,11 @@
 
 ### 修复
 
+- **Bug #15（Python 3.9 实测挖出）**：Python 3.9/3.10 的 csv 模块遇 NUL
+  字节直接抛 `_csv.Error: line contains NUL`（3.11+ 才放开该限制），
+  损坏/二进制污染的 BOM 会让工具在 3.9/3.10 用户上崩溃。`_read_csv`
+  现在把 csv.Error 降级为 `BOM_READ_FAILED` Finding。fuzz 语料在 3.9
+  上实测：修复前 21 个崩溃，修复后 83/83 全过。
 - **Bug #14（CI Windows 矩阵实测挖出）**：非 UTF-8 控制台（西文系统 cp1252
   等）下 print 中文抛 `UnicodeEncodeError` 崩溃。`cli._harden_stdio()` 在
   入口处把 stdout/stderr 错误策略改为 `replace`——中文 Windows（GBK）行为

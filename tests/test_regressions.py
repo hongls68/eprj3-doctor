@@ -12,6 +12,7 @@
   Protel [NETNAME] 声明行不被 "[" 开头的 JSON 嗅探误吞
   Bug #10 网表检查器解析 Protel 括号格式（声明行+引脚行），不误报 NET_EMPTY
   Bug #14 非 UTF-8 控制台（cp1252 等）中文输出不再 UnicodeEncodeError 崩溃
+  Bug #15 BOM 含 NUL 字节不崩溃（Python 3.9/3.10 csv 模块直接抛错）
 """
 import io
 import json
@@ -333,6 +334,25 @@ class TestConsoleEncodingHardening(unittest.TestCase):
         finally:
             _sys.stdout, _sys.stderr = old_out, old_err
         self.assertIn("中文输出测试", buf.getvalue())
+
+
+class TestBomNulByteRegression(unittest.TestCase):
+    """Bug #15 回归：BOM 含 NUL 字节不得崩溃。
+
+    Python 3.9/3.10 的 csv 模块遇 NUL 直接抛 _csv.Error: line contains NUL
+    （3.11+ 才放开该限制）。_read_csv 必须把 csv.Error 降级为 Finding。
+    """
+
+    def test_nul_bytes_bom_does_not_crash(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "BOM.csv").write_bytes(
+                "位号,名称,立创编号\nR\x001,10k,C25804\n".encode()
+            )
+            findings = _run_checker(BOMChecker(), root)
+            # 跨版本不变量：不崩溃且至少产出一条可诊断输出
+            # （3.9/3.10: BOM_READ_FAILED；3.11+: NUL 触发 BOM_BAD_REF_FORMAT）
+            self.assertTrue(findings, "NUL 字节 BOM 必须产出至少一条 finding")
 
 
 if __name__ == "__main__":

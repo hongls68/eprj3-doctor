@@ -159,8 +159,21 @@ class BOMChecker(Checker):
                 dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t")
             except csv.Error:
                 dialect = csv.excel
-            reader = csv.reader(io.StringIO(text, newline=""), dialect)
-            rows = [row for row in reader if any(c.strip() for c in row)]
+            try:
+                reader = csv.reader(io.StringIO(text, newline=""), dialect)
+                rows = [row for row in reader if any(c.strip() for c in row)]
+            except csv.Error as exc:
+                # NUL 字节：Python 3.9/3.10 的 csv 模块直接抛 _csv.Error
+                # （3.11+ 才放开该限制），fuzz 在 3.9 实测复现崩溃；
+                # 损坏/二进制污染的 BOM 必须降级为 Finding，绝不带崩工具
+                findings.append(Finding(
+                    severity=Severity.WARNING,
+                    code="BOM_READ_FAILED",
+                    message=f"无法解析 BOM {rel}: {exc}",
+                    location=rel,
+                    suggestion="确认文件为嘉立创导出的文本 CSV，未损坏或未混入二进制内容。",
+                ))
+                return items, findings
         except OSError as exc:
             findings.append(Finding(
                 severity=Severity.WARNING,
