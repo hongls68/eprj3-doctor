@@ -118,6 +118,9 @@ class SchematicParser:
                 key, value = payload.get("key"), payload.get("value")
                 if not key or value is None:
                     continue
+                # key 强制为字符串：畸形文件中可能是 list/dict（unhashable），
+                # 直接当 dict 键会 TypeError 崩溃（fuzz 实测 bug #12）
+                key = str(key)
                 value = str(value)
                 parent = payload.get("parentId")
                 sym = payload.get("partId")

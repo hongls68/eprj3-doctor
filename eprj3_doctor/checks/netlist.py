@@ -194,7 +194,9 @@ class NetlistChecker(Checker):
             if not isinstance(comp, dict):
                 continue
             props = comp.get("props")
-            des = str((props or {}).get("Designator") or cid)
+            if not isinstance(props, dict):
+                props = {}
+            des = str(props.get("Designator") or cid)
             pin_map = comp.get("pinInfoMap") or {}
             if not isinstance(pin_map, dict):
                 continue
