@@ -32,3 +32,7 @@ Thumbs.db
 
 # WorkBuddy 会话目录
 .workbuddy/
+
+# coverage 度量产物（本地/CI 临时文件）
+.coverage
+coverage.json
