@@ -6,11 +6,35 @@ on:
   pull_request:
 
 jobs:
-  test:
+  # 工业级门禁 1：静态质量（lint + 类型检查），秒级反馈，失败即拦截
+  lint:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lint tools
+        run: python -m pip install --upgrade pip ruff mypy
+
+      - name: Ruff lint gate
+        run: ruff check eprj3_doctor tests
+
+      - name: Mypy type gate (production code)
+        run: mypy eprj3_doctor
+
+  # 工业级门禁 2：跨平台 × 跨版本测试矩阵 + 覆盖率
+  # Windows 是目标用户的真实环境（嘉立创EDA专业版主要跑在 Windows）
+  test:
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.10", "3.13"]
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.9", "3.11", "3.13"]
     steps:
       - uses: actions/checkout@v4
 
@@ -19,17 +43,36 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      - name: Install package (editable) + tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[xlsx]"
+          pip install coverage
+
       - name: Version check
         run: python -m eprj3_doctor --version
 
-      - name: Selftest
+      - name: Installed console script check
+        run: eprj3-doctor selftest
+
+      - name: Selftest (module form)
         run: python -m eprj3_doctor selftest
 
-      - name: Unit tests
-        run: python -m unittest discover -s tests -t . -v
+      - name: Unit tests with coverage
+        run: coverage run -m unittest discover -s tests -t .
+        env:
+          PYTHONIOENCODING: utf-8
+
+      - name: Coverage report
+        shell: bash
+        run: |
+          coverage report -m --include="eprj3_doctor/*" --skip-empty
+          coverage json --include="eprj3_doctor/*" -o coverage.json
+          python -c 'import json; d=json.load(open("coverage.json")); print("::notice::coverage total =", round(d["totals"]["percent_covered"], 1), "%")'
 
       - name: Check real project fixture
+        shell: bash
         run: |
           python -m eprj3_doctor check tests/fixtures/real_project
           python -m eprj3_doctor check tests/fixtures/real_project -f json -o ci_report.json
-          python -c "import json; d=json.load(open('ci_report.json')); assert d['passed'], 'real project should pass'; print('real_project report OK, health_score =', d['health_score'])"
+          python -c 'import json; d=json.load(open("ci_report.json")); assert d["passed"], "real project should pass"; print("real_project report OK, health_score =", d["health_score"])'
