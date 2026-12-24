@@ -7,13 +7,18 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-24
+
+跨平台/跨版本兼容加固版：CI 六格矩阵（ubuntu/windows × Python 3.9/3.11/3.13）
+全绿，过程中实测挖出并修复 2 个真实崩溃 bug。
+
 ### 修复
 
-- **Bug #15（Python 3.9 实测挖出）**：Python 3.9/3.10 的 csv 模块遇 NUL
-  字节直接抛 `_csv.Error: line contains NUL`（3.11+ 才放开该限制），
+- **Bug #15（Python 3.9 便携版实测挖出）**：Python 3.9/3.10 的 csv 模块遇
+  NUL 字节直接抛 `_csv.Error: line contains NUL`（3.11+ 才放开该限制），
   损坏/二进制污染的 BOM 会让工具在 3.9/3.10 用户上崩溃。`_read_csv`
   现在把 csv.Error 降级为 `BOM_READ_FAILED` Finding。fuzz 语料在 3.9
-  上实测：修复前 21 个崩溃，修复后 83/83 全过。
+  上实测：修复前 21 个崩溃，修复后全过。
 - **Bug #14（CI Windows 矩阵实测挖出）**：非 UTF-8 控制台（西文系统 cp1252
   等）下 print 中文抛 `UnicodeEncodeError` 崩溃。`cli._harden_stdio()` 在
   入口处把 stdout/stderr 错误策略改为 `replace`——中文 Windows（GBK）行为
@@ -26,6 +31,9 @@
 
 - test job 全 job 注入 `PYTHONIOENCODING=utf-8` + `PYTHONUTF8=1`，
   Windows runner（西文 locale）日志中文不乱码。
+- ubuntu 矩阵钉 `ubuntu-24.04`：新 ubuntu 镜像暂无 Python 3.9 artifact，
+  `ubuntu-latest` 上 setup-python 3.9 失败。
+- 测试规模 81 → 84（新增 Bug #14/#15 回归测试）。
 
 ## [0.2.0] - 2026-12-24
 
@@ -82,6 +90,7 @@
 - 真实工程验证：官方教程"提示符徽章"四层板（294 器件、74 网络、1MB .enet），
   检出 2 处真实 DRC 违规。
 
-[Unreleased]: https://github.com/hongls68/eprj3-doctor/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/hongls68/eprj3-doctor/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.1
 [0.2.0]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.0
 [0.1.0]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.1.0

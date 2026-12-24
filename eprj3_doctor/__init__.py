@@ -9,7 +9,7 @@
 参赛话题：#嘉立创EDA AI生态热身赛
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 __author__ = "eprj3-doctor"
 
 __all__ = ["__version__"]
