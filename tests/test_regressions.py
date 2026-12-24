@@ -11,6 +11,7 @@
   P8 BOM CSV：GBK/GB18030 回退解码
   Protel [NETNAME] 声明行不被 "[" 开头的 JSON 嗅探误吞
   Bug #10 网表检查器解析 Protel 括号格式（声明行+引脚行），不误报 NET_EMPTY
+  Bug #14 非 UTF-8 控制台（cp1252 等）中文输出不再 UnicodeEncodeError 崩溃
 """
 import io
 import json
@@ -290,6 +291,48 @@ class TestConsistencyCommaRefs(unittest.TestCase):
             self.assertNotIn("CONS_BOM_STALE_REFS", codes)
             added = next(f for f in findings if f.code == "CONS_BOM_MISSING_REFS")
             self.assertIn("R2", added.message)
+
+
+class TestConsoleEncodingHardening(unittest.TestCase):
+    """Bug #14 回归：非 UTF-8 控制台中文输出不崩溃。
+
+    CI Windows runner 是西文 locale（cp1252），中文 print 会抛
+    UnicodeEncodeError。_harden_stdio 把错误策略改为 replace 后，
+    不可编码字符降级为 '?'，工具绝不崩溃。本测试在子进程里用
+    PYTHONIOENCODING=cp1252 真实复现该环境。
+    """
+
+    def test_selftest_survives_cp1252_console(self) -> None:
+        import os
+        import subprocess
+        import sys as _sys
+
+        env = dict(os.environ, PYTHONIOENCODING="cp1252")
+        proc = subprocess.run(
+            [_sys.executable, "-m", "eprj3_doctor", "selftest"],
+            capture_output=True, env=env, timeout=120,
+        )
+        # 加固前：UnicodeEncodeError -> 退出码 1；加固后：必须 0
+        self.assertEqual(proc.returncode, 0,
+                         msg=f"stderr: {proc.stderr.decode('utf-8', 'replace')[:500]}")
+        self.assertIn(b"SELFTEST OK", proc.stdout)
+
+    def test_harden_stdio_tolerates_non_reconfigure_stream(self) -> None:
+        """StringIO 等无 reconfigure 的流：_harden_stdio 必须静默跳过。"""
+        import sys as _sys
+
+        from eprj3_doctor.cli import _harden_stdio
+
+        buf = io.StringIO()
+        old_out, old_err = _sys.stdout, _sys.stderr
+        try:
+            _sys.stdout = buf
+            _sys.stderr = buf
+            _harden_stdio()  # 不应抛异常
+            print("中文输出测试")  # StringIO 接受任意字符
+        finally:
+            _sys.stdout, _sys.stderr = old_out, old_err
+        self.assertIn("中文输出测试", buf.getvalue())
 
 
 if __name__ == "__main__":

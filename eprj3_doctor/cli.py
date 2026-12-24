@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import sys
 from pathlib import Path
 
@@ -253,7 +254,26 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
     return 1
 
 
+def _harden_stdio() -> None:
+    """控制台输出编码加固（CI Windows 矩阵实测复现的真实崩溃，Bug #14）。
+
+    Windows 控制台代码页为 cp1252（西文系统/英文 CI runner）等无法表示
+    中文字符的编码时，print() 中文会抛 UnicodeEncodeError 使工具崩溃。
+    处理方式：保留控制台原编码，仅把错误策略改为 replace——
+    中文 Windows（GBK/cp936）能完整编码中文，行为不变；
+    无法编码的环境把不可表示字符降级为 '?'，绝不崩溃。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue  # StringIO 等包装流不支持 reconfigure
+        # 已关闭/特殊流可能抛 ValueError/OSError：忽略，绝不因输出加固崩溃
+        with contextlib.suppress(ValueError, OSError):
+            reconfigure(errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _harden_stdio()
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "check":

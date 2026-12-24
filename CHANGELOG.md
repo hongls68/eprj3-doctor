@@ -7,7 +7,22 @@
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-19
+### 修复
+
+- **Bug #14（CI Windows 矩阵实测挖出）**：非 UTF-8 控制台（西文系统 cp1252
+  等）下 print 中文抛 `UnicodeEncodeError` 崩溃。`cli._harden_stdio()` 在
+  入口处把 stdout/stderr 错误策略改为 `replace`——中文 Windows（GBK）行为
+  不变，西文环境不可编码字符降级为 `?`，绝不崩溃。含 2 个回归测试
+  （cp1252 子进程端到端 + 非 reconfigure 流容忍）。
+- 测试兼容性：`test_loginstate.py` 括号多上下文 `with`（Python 3.10+ 语法）
+  改为 `contextlib.ExitStack`，保证 Python 3.9（requires-python 下限）可跑。
+
+### CI
+
+- test job 全 job 注入 `PYTHONIOENCODING=utf-8` + `PYTHONUTF8=1`，
+  Windows runner（西文 locale）日志中文不乱码。
+
+## [0.2.0] - 2026-12-24
 
 ### 新增
 
