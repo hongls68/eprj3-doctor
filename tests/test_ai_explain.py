@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """AI 解读模块单元测试（mock HTTP，不消耗真实 API key）。"""
-import io
 import json
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from eprj3_doctor.ai_explain import AIExplainError, PROVIDERS, build_prompt, explain
@@ -30,16 +30,15 @@ class TestAIExplain(unittest.TestCase):
         self.assertIn("C1 缺立创编号", text)
 
     def test_missing_key_raises(self):
-        with mock.patch.dict("os.environ", {}, clear=True):
-            with self.assertRaises(AIExplainError):
-                explain(Report(project_root="/tmp/demo"), provider="deepseek", api_key=None)
+        with mock.patch.dict("os.environ", {}, clear=True), self.assertRaises(AIExplainError):
+            explain(Report(project_root="/tmp/demo"), provider="deepseek", api_key=None)
 
     def test_unknown_provider_raises(self):
         with self.assertRaises(AIExplainError):
             explain(Report(project_root="/tmp/demo"), provider="unknown", api_key="x")
 
     def test_explain_parses_openai_compatible_response(self):
-        report = _run_report(__import__("pathlib").Path("tests/fixtures/bad_bom_project"))
+        report = _run_report(Path("tests/fixtures/bad_bom_project"))
         body = json.dumps({
             "choices": [{"message": {"content": "优先补齐 C1、U1 的立创编号。"}}],
             "usage": {"prompt_tokens": 120, "completion_tokens": 30},

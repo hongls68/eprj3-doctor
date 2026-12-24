@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import json
+import os
 import sys
 from pathlib import Path
 
@@ -231,9 +233,6 @@ def cmd_loginstate(args: argparse.Namespace) -> int:
 
 
 def cmd_ai(args: argparse.Namespace) -> int:
-    import json
-    import os
-
     from .ai_explain import AIExplainError, PROVIDERS, explain
 
     root = Path(args.path).expanduser()
@@ -255,7 +254,10 @@ def cmd_ai(args: argparse.Namespace) -> int:
             results.append(res.to_dict())
             print(f"=== {res.vendor} ({res.model}) ===")
             print(res.explanation)
-            print(f"[耗时 {res.elapsed_seconds:.2f}s, tokens {res.prompt_tokens}/{res.completion_tokens}]")
+            print(
+                f"[耗时 {res.elapsed_seconds:.2f}s, "
+                f"tokens {res.prompt_tokens}/{res.completion_tokens}]"
+            )
         except AIExplainError as exc:
             print(f"错误：{exc}", file=sys.stderr)
             if not results:

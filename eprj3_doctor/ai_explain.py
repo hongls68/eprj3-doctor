@@ -93,9 +93,10 @@ class AIResult:
 
 def build_prompt(report: Report, max_findings: int = 25) -> str:
     """把体检报告压缩成适合模型的紧凑事实清单。"""
+    dirname = os.path.basename(report.project_root.rstrip("/\\"))
     lines = [
-        "工程目录: %s" % os.path.basename(report.project_root.rstrip("/\\")),
-        "体检结论: %s  健康分: %d/100  ERROR=%d WARNING=%d INFO=%d" % (
+        f"工程目录: {dirname}",
+        "体检结论: {}  健康分: {}/100  ERROR={} WARNING={} INFO={}".format(
             "通过" if report.passed else "未通过",
             report.health_score,
             report.error_count,
@@ -105,10 +106,10 @@ def build_prompt(report: Report, max_findings: int = 25) -> str:
         "问题清单:",
     ]
     for f in report.findings[:max_findings]:
-        lines.append("- [%s][%s] %s | 位置: %s | 建议: %s" % (
+        lines.append("- [{}][{}] {} | 位置: {} | 建议: {}".format(
             f.severity.value, f.code, f.message, f.location or "-", f.suggestion or "-"))
     if len(report.findings) > max_findings:
-        lines.append("... 另有 %d 条未列出" % (len(report.findings) - max_findings))
+        lines.append(f"... 另有 {len(report.findings) - max_findings} 条未列出")
     return "\n".join(lines)
 
 
@@ -117,12 +118,12 @@ def explain(report: Report, provider: str = "deepseek",
             timeout: int = 60) -> AIResult:
     """调用指定厂商的 OpenAI 兼容接口，返回 AI 解读结果。"""
     if provider not in PROVIDERS:
-        raise AIExplainError("未知厂商 %s，可选: %s" % (provider, ", ".join(PROVIDERS)))
+        raise AIExplainError(f"未知厂商 {provider}，可选: {', '.join(PROVIDERS)}")
     preset = PROVIDERS[provider]
     key = api_key or os.environ.get(preset["env"], "")
     if not key:
-        raise AIExplainError("缺少 %s 的 API key：传 --api-key 或设置环境变量 %s" % (
-            preset["name"], preset["env"]))
+        raise AIExplainError(
+            f"缺少 {preset['name']} 的 API key：传 --api-key 或设置环境变量 {preset['env']}")
 
     payload = {
         "model": model or preset["model"],
@@ -147,15 +148,15 @@ def explain(report: Report, provider: str = "deepseek",
             body = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", "replace")[:300]
-        raise AIExplainError("%s HTTP %d: %s" % (preset["name"], exc.code, detail)) from exc
+        raise AIExplainError(f"{preset['name']} HTTP {exc.code}: {detail}") from exc
     except (urllib.error.URLError, OSError, ValueError) as exc:
-        raise AIExplainError("%s 调用失败: %s" % (preset["name"], exc)) from exc
+        raise AIExplainError(f"{preset['name']} 调用失败: {exc}") from exc
     elapsed = time.monotonic() - t0
 
     try:
         text = body["choices"][0]["message"]["content"].strip()
     except (KeyError, IndexError, TypeError) as exc:
-        raise AIExplainError("%s 返回格式异常: %s" % (preset["name"], str(body)[:200])) from exc
+        raise AIExplainError(f"{preset['name']} 返回格式异常: {str(body)[:200]}") from exc
     usage = body.get("usage") or {}
     return AIResult(
         provider=provider,
