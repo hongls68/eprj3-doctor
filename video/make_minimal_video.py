@@ -21,6 +21,7 @@ OUT = os.path.join(DOCS, "demo-real-terminal.mp4")
 EMBEDDED = os.path.join(VIDEO, "terminal_embedded.mp4")
 INTRO_SEC = 4.0
 OUTRO_SEC = 5.0
+SHOW_STAGE_BARS = False  # False = 纯终端裸奔，零阶段标题条（赛事重功能核验，不要求剪辑）
 
 _candidates = glob.glob(
     os.path.expandvars(
@@ -76,11 +77,16 @@ def make_cover(path, kind):
     img.save(path)
 
 
-def make_bar(path, title):
-    """不透明极简标题条：完全盖住旧条，只留一行白字。"""
-    img = Image.new("RGBA", (W, BAR_H), (*BG, 255))
-    d = ImageDraw.Draw(img)
-    d.text((64, 50), title, font=font(FONT_RG, 46), fill=(*WHITE, 255))
+TERM_BG = (11, 11, 11)  # 终端真实背景色，用于无字遮盖，与终端融为一体
+
+
+def make_bar(path, title=None):
+    """不透明条：完全盖住烧录的旧模板条。title=None 时用终端黑纯色遮盖（裸奔）。"""
+    color = TERM_BG if title is None else BG
+    img = Image.new("RGBA", (W, BAR_H), (*color, 255))
+    if title is not None:
+        d = ImageDraw.Draw(img)
+        d.text((64, 50), title, font=font(FONT_RG, 46), fill=(*WHITE, 255))
     img.save(path)
 
 
@@ -92,10 +98,11 @@ def run(cmd):
 def main():
     if not os.path.exists(EMBEDDED):
         raise SystemExit("缺少 video/terminal_embedded.mp4，请先从原片切出中间段")
+    # 无论裸奔还是极简，都需要遮盖烧在终端里的旧模板条（绿竖条+双色标题+青边）
     bars = []
     for i, (a, b, title) in enumerate(STAGES):
         p = os.path.join(VIDEO, "min_bar_%d.png" % i)
-        make_bar(p, title)
+        make_bar(p, title if SHOW_STAGE_BARS else None)
         bars.append((p, max(0.0, a - 0.25), b + 0.25))
 
     intro = os.path.join(VIDEO, "min_intro.png")
@@ -112,20 +119,25 @@ def main():
     run(base_in + ["-t", str(OUTRO_SEC), "-i", outro] + base_out + [outro_mp4])
 
     labeled = os.path.join(VIDEO, "min_labeled.mp4")
-    cmd = [FFMPEG, "-y", "-i", EMBEDDED]
-    for p, _, _ in bars:
-        cmd += ["-i", p]
-    filters = []
-    prev = "0:v"
-    for i, (_, a, b) in enumerate(bars, start=1):
-        nxt = "v%d" % i
-        filters.append(
-            f"[{prev}][{i}:v]overlay=0:0:enable='between(t,{a:.2f},{b:.2f})'[{nxt}]"
-        )
-        prev = nxt
-    cmd += ["-filter_complex", ";".join(filters), "-map", f"[{prev}]",
-            "-r", "12", "-c:v", "libx264", "-preset", "veryfast",
-            "-crf", "20", "-pix_fmt", "yuv420p", labeled]
+    if bars:
+        cmd = [FFMPEG, "-y", "-i", EMBEDDED]
+        for p, _, _ in bars:
+            cmd += ["-i", p]
+        filters = []
+        prev = "0:v"
+        for i, (_, a, b) in enumerate(bars, start=1):
+            nxt = "v%d" % i
+            filters.append(
+                f"[{prev}][{i}:v]overlay=0:0:enable='between(t,{a:.2f},{b:.2f})'[{nxt}]"
+            )
+            prev = nxt
+        cmd += ["-filter_complex", ";".join(filters), "-map", f"[{prev}]",
+                "-r", "12", "-c:v", "libx264", "-preset", "veryfast",
+                "-crf", "20", "-pix_fmt", "yuv420p", labeled]
+    else:
+        # 纯终端裸奔：直接重编码，零 overlay
+        cmd = [FFMPEG, "-y", "-i", EMBEDDED, "-r", "12", "-c:v", "libx264",
+               "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", labeled]
     run(cmd)
 
     concat = os.path.join(VIDEO, "min_concat.txt")
