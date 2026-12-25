@@ -33,6 +33,15 @@ video/bar_*.png
 video/concat.txt
 video/record_meta.txt
 video/stage_times.txt
+# 极简重制中间产物（成片在 docs/demo-real-terminal.mp4）
+video/terminal_embedded.mp4
+video/min_bar_*.png
+video/min_intro.png
+video/min_intro.mp4
+video/min_outro.png
+video/min_outro.mp4
+video/min_labeled.mp4
+video/min_concat.txt
 
 # 编辑器 / 系统
 .vscode/
