@@ -7,6 +7,26 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-25
+
+AI 报告解读与演示视频增强版：在 v0.2.1 稳定基线上恢复可选的大模型自然语言解读，
+并重做真实终端录屏演示，测试规模扩至 89 个。
+
+### 新增
+
+- **AI 报告解释器**（`eprj3_doctor/ai_explain.py`）：通过 OpenAI 兼容
+  `/chat/completions` 接口对体检报告做自然语言解读，支持 DeepSeek / 通义千问 /
+  Kimi / 智谱 GLM / 豆包 五家国产模型；API key 仅从参数或环境变量读取，
+  绝不写入日志或报告。网络不可用时不影响核心体检功能。配套 5 个单元测试
+  （`tests/test_ai_explain.py`），CLI 新增可选入口。
+- **演示视频重做**：`docs/demo-real-terminal.mp4` 升级为 1080p 真实终端录屏 +
+  中文章节说明，含坏 BOM 异常检出、DeepSeek AI 修复建议、live 真实导出
+  BOM/网表/DRC 全程；新增 `video/make_final_video.py` 分镜生成脚本。
+
+### 文档
+
+- 测试规模、验收表与提交清单同步至 89 个用例；新增《抱佛脚一次性修复.md》。
+
 ## [0.2.1] - 2026-12-24
 
 跨平台/跨版本兼容加固版：CI 六格矩阵（ubuntu/windows × Python 3.9/3.11/3.13）
@@ -90,7 +110,8 @@
 - 真实工程验证：官方教程"提示符徽章"四层板（294 器件、74 网络、1MB .enet），
   检出 2 处真实 DRC 违规。
 
-[Unreleased]: https://github.com/hongls68/eprj3-doctor/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/hongls68/eprj3-doctor/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.2
 [0.2.1]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.1
 [0.2.0]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.0
 [0.1.0]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.1.0
