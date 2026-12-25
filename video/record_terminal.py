@@ -3,7 +3,7 @@
 
 产物: video/terminal_raw.mp4 + video/stage_times.txt
 用法: python video/record_terminal.py
-随后运行 python video/make_final_video.py 叠加中文分段标题并输出 docs/demo-real-terminal.mp4
+随后运行 python video/make_minimal_video.py 生成极简/裸奔版并输出 docs/demo-real-terminal.mp4
 """
 import ctypes
 import os

@@ -87,7 +87,7 @@ ping -n 4 127.0.0.1 >nul
 call :mark 7
 cls
 echo ================================================================================
-echo   DEMO FINISHED - eprj3-doctor v0.2.1
+echo   DEMO FINISHED - eprj3-doctor v0.2.2
 echo   - static / live checker : eprj3_doctor/
 echo   - real CLI artifacts    : docs/live_export/  (BOM XLSX+CSV, 1MB netlist, DRC)
 echo   - AI verification log   : docs/ai_validation.json  (DeepSeek deepseek-chat)
