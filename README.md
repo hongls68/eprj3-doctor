@@ -1,6 +1,10 @@
 # eprj3-doctor — 嘉立创EDA 工程体检助手
 
 [![CI](https://github.com/hongls68/eprj3-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/hongls68/eprj3-doctor/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/badge/version-v0.2.2-blue)](CHANGELOG.md)
+[![Python](https://img.shields.io/badge/python-3.9%20%7C%203.11%20%7C%203.13-blue)](pyproject.toml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-89%20passed-brightgreen)](tests/)
 
 > #嘉立创EDA AI生态热身赛
 
@@ -192,7 +196,7 @@ python -m unittest discover -s tests -t . -v
 
 ## 演示视频与证据
 
-- `docs/demo-real-terminal.mp4` — **真实终端录屏 + 中文分段说明**：终端部分在 Windows 控制台真实执行 selftest / 坏 BOM 检出 / **DeepSeek AI 修复建议** / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 全量 89 项测试，另加中文片头片尾与分段标题，所有数字均来自真实产物；
+- `docs/demo-real-terminal.mp4` — **真实终端裸奔录屏**（1920×1080，约 3 分 30 秒，仅片头片尾两页白字，全程无标题条/无装饰）：在 Windows 控制台真实执行 selftest / 坏 BOM 检出 / **DeepSeek AI 修复建议** / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 全量 89 项测试，所有输出均来自真实运行；重制方式见 `video/make_minimal_video.py`；
 - `video/eprj3-doctor-demo.mp4` — 分镜解说版（场景、操作、异常处理、完成情况）；
 - `docs/live_export/` — **`live` 命令从真实 EDA 工程导出的 BOM/网表/DRC 产物**（含真实立创编号与真实 DRC 违规记录）；
 - `docs/real_project_report.json` — 对官方教程真实四层板工程（294 器件）的体检 JSON 输出，可直接核对；
@@ -205,10 +209,11 @@ python -m unittest discover -s tests -t . -v
 ```
 eprj3-doctor/
 ├── eprj3_doctor/
-│   ├── __init__.py          # 包元信息
+│   ├── __init__.py          # 包元信息（__version__ = 0.2.2）
 │   ├── __main__.py          # python -m 入口
-│   ├── cli.py               # 命令行解析与调度
+│   ├── cli.py               # 命令行解析与调度（含 ai 解释器入口、控制台编码加固）
 │   ├── cli_bridge.py        # lceda-pro CLI 完整调用链（doctor/open/invoke/close）
+│   ├── ai_explain.py        # 可选大模型报告解读（DeepSeek/通义/Kimi/GLM/豆包）
 │   ├── schematic_parser.py  # 真实 .esch2 原理图解析（三表关联，294 器件）
 │   ├── models.py            # 数据模型（Finding/Report/...）
 │   ├── scanner.py           # 工程目录扫描
@@ -221,7 +226,7 @@ eprj3-doctor/
 │       ├── netlist.py       # 网表悬空检查
 │       ├── schematic.py     # 真实原理图解析检查
 │       └── consistency.py   # CLI 真实数据一致性校验
-├── pyproject.toml           # pip 安装配置（console script: eprj3-doctor）
+├── pyproject.toml           # pip 安装配置（console script: eprj3-doctor）+ ruff/mypy 门禁
 ├── tests/
 │   ├── test_scanner.py      # 5 例
 │   ├── test_checks.py       # 6 例
@@ -231,14 +236,18 @@ eprj3-doctor/
 │   ├── test_live.py         # 2 例（端到端）
 │   ├── test_schematic.py    # 5 例（真实工程解析）
 │   ├── test_loginstate.py   # 6 例（编辑器状态预检与快速失败）
+│   ├── test_ai_explain.py   # 5 例（AI 报告解释器）
+│   ├── test_regressions.py  # 20 例（已修复 bug 回归锁定）
+│   ├── test_fuzz_robustness.py # 14 例（畸形/截断/随机输入鲁棒性）
 │   ├── mock_lceda_pro.py    # 官方契约 mock CLI（含未登录模拟开关）
 │   └── fixtures/            # good/bad/broken + real_project（真实294器件工程）
 ├── REAL_DATA.md             # 真实工程数据说明（证据与复现）
 ├── video/
-│   ├── eprj3-doctor-demo.mp4 # 演示成片（真实命令输出渲染，约50秒）
+│   ├── eprj3-doctor-demo.mp4 # 早期分镜成片（约50秒）
 │   ├── 录制脚本.md           # 演示视频分镜+口播稿
 │   ├── 视频简介.txt          # 发布文案（含参赛话题）
-│   ├── make_video.py         # 成片渲染脚本（PIL+ffmpeg）
+│   ├── make_minimal_video.py # 极简/裸奔版重制脚本（PIL+ffmpeg，产出 docs/demo-real-terminal.mp4）
+│   ├── make_final_video.py   # 早期模板版渲染脚本
 │   ├── record_terminal.py    # 真实终端录屏（gdigrab）
 │   ├── demo_session.bat      # 录屏演示命令序列
 │   ├── live_demo.bat         # 登录后一键真实导出演示
@@ -246,13 +255,18 @@ eprj3-doctor/
 │   ├── make_slides.py        # 分镜图生成脚本
 │   ├── captures/             # 真实命令输出素材
 │   └── slides/               # 7 张分镜图
-├── .github/workflows/ci.yml # GitHub Actions CI（3.10/3.13 矩阵 + 真实工程断言）
+├── .github/workflows/ci.yml # GitHub Actions CI（ruff/mypy + ubuntu-24.04/windows × 3.9/3.11/3.13 + 真实工程断言）
 ├── docs/
+│   ├── ai_validation.json       # DeepSeek 真实调用验证记录
 │   ├── real_project_report.json # 真实工程体检 JSON 样例
 │   ├── live_export/             # live 命令真实导出产物（BOM/网表/DRC）
-│   └── demo-real-terminal.mp4  # 真实终端录屏演示
+│   └── demo-real-terminal.mp4  # 真实终端裸奔录屏演示（正式提交成片）
 ├── 验收表.md                # 目标验收表
 ├── SUBMIT.md                # 赛事提交清单
+├── 投稿一键复制.md          # 赛事投稿文案
+├── 抱佛脚一次性修复.md      # 修复经验记录
+├── CHANGELOG.md             # 版本变更日志（Keep a Changelog）
+├── LICENSE                  # Apache-2.0
 └── README.md
 ```
 
@@ -263,6 +277,15 @@ eprj3-doctor/
 - `.eprj3` 专有内部数据结构随客户端版本演进，本工具以导出数据与目录结构为稳定契约；
 - 检查规则以"降低下单事故"为目标，不替代完整的 ERC/DRC。
 
+## 贡献与反馈
+
+欢迎提 issue 报告误报/漏报、提交新检查规则或改进解析兼容性。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，提交前本地跑一遍门禁：
+
+```bash
+ruff check eprj3_doctor tests && mypy eprj3_doctor
+python -m unittest discover -s tests -t .
+```
+
 ## License
 
-Apache-2.0
+[Apache-2.0](LICENSE)
