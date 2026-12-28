@@ -26,6 +26,11 @@ jobs:
       - name: Mypy type gate (production code)
         run: mypy eprj3_doctor
 
+      # 徽章是 README 头部的门面，且走自托管 SVG；这条门禁保证
+      # docs/assets/badges/*.svg 与 README 引用不会各自漂移
+      - name: Badge asset self-check
+        run: python tools/make_badges.py --check
+
   # 工业级门禁 2：跨平台 × 跨版本测试矩阵 + 覆盖率
   # Windows 是目标用户的真实环境（嘉立创EDA专业版主要跑在 Windows）
   test:

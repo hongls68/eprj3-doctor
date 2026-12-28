@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo-128.png" alt="eprj3-doctor" width="92" height="92">
+  <img src="https://hongls68.github.io/eprj3-doctor/assets/logo-128.png" alt="eprj3-doctor" width="92" height="92">
 </p>
 
 <h1 align="center">eprj3-doctor</h1>
@@ -10,11 +10,11 @@
 
 <p align="center">
   <a href="https://github.com/hongls68/eprj3-doctor/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/hongls68/eprj3-doctor/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-v0.2.2-blue">
-  <img alt="Python" src="https://img.shields.io/badge/python-3.9%20%7C%203.11%20%7C%203.13-blue">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-green"></a>
-  <a href="tests/"><img alt="Tests" src="https://img.shields.io/badge/tests-93%20passed-brightgreen"></a>
-  <a href="https://hongls68.github.io/eprj3-doctor/"><img alt="Demo" src="https://img.shields.io/badge/demo-%E5%9C%A8%E7%BA%BF%E4%B8%BB%E9%A1%B5-2563EB"></a>
+  <a href="CHANGELOG.md"><img alt="Version" src="https://hongls68.github.io/eprj3-doctor/assets/badges/version.svg"></a>
+  <img alt="Python" src="https://hongls68.github.io/eprj3-doctor/assets/badges/python.svg">
+  <a href="LICENSE"><img alt="License" src="https://hongls68.github.io/eprj3-doctor/assets/badges/license.svg"></a>
+  <a href="tests/"><img alt="Tests" src="https://hongls68.github.io/eprj3-doctor/assets/badges/tests.svg"></a>
+  <a href="https://hongls68.github.io/eprj3-doctor/"><img alt="Demo" src="https://hongls68.github.io/eprj3-doctor/assets/badges/demo.svg"></a>
 </p>
 
 > #嘉立创EDA AI生态热身赛
@@ -305,7 +305,8 @@ eprj3-doctor/
 │   ├── captures/             # 真实命令输出素材
 │   └── slides/               # 7 张分镜图
 ├── tools/
-│   └── make_brand_assets.py  # 品牌图标生成器（SVG 源 → PNG/ICO/OG 图，含产物自检）
+│   ├── make_brand_assets.py  # 品牌图标生成器（SVG 源 → PNG/ICO/OG 图，含产物自检）
+│   └── make_badges.py        # README 徽章生成器（自托管 SVG，替代 shields.io）
 ├── .github/
 │   ├── workflows/ci.yml    # GitHub Actions CI（ruff/mypy + ubuntu-24.04/windows × 3.9/3.11/3.13 + 真实工程断言）
 │   ├── ISSUE_TEMPLATE/     # bug_report / feature_request
@@ -313,6 +314,7 @@ eprj3-doctor/
 ├── docs/
 │   ├── index.html             # GitHub Pages 可视化主页（在线站点入口）
 │   ├── assets/                # 品牌图标资产（SVG 源 + 多尺寸 PNG/ICO + OG 预览图）
+│   │   └── badges/            # 自托管 README 徽章（version/python/license/tests/demo）
 │   ├── ai_validation.json     # DeepSeek 真实调用验证记录
 │   ├── model_compatibility.json # DeepSeek / 通义千问 / Kimi 三家实测记录
 │   ├── real_project_report.json # 真实工程体检 JSON 样例
@@ -334,6 +336,22 @@ eprj3-doctor/
 - 位图与 favicon：`logo-512/256/128/64.png`、`apple-touch-icon.png`、`favicon.ico`（16/32/64）、`og-image.png`
 - 重新生成：`python tools/make_brand_assets.py`（需本机 Chrome/Edge 做 SVG 栅格化）
 - 自检：`python tools/make_brand_assets.py --check`（校验尺寸、圆角透明、中心笔画像素）
+
+## README 徽章（自托管）
+
+顶部徽章不用 `img.shields.io`。原因很直接：GitHub 渲染 README 时会把外部图片改写成
+`camo.githubusercontent.com` 代理，而 shields.io / camo / raw.githubusercontent 这条链路
+在不少网络环境下（含评委常见网络）访问不稳定，实测本机 3 次请求就有 2 次直接连接失败，
+结果就是徽章整排显示为空白。
+
+现在徽章是仓库自带的 SVG，由 `tools/make_badges.py` 生成、走 GitHub Pages
+（`hongls68.github.io`，GitHub 自有域名，不做 camo 代理）直出：
+
+- 生成：`python tools/make_badges.py`
+- 自检：`python tools/make_badges.py --check`（校验 SVG 合法性、宽度、与 README 引用是否一一对应）
+- CI 会跑这条自检，徽章和 README 不会各自漂移
+
+版本号、测试数等字面值集中在 `tools/make_badges.py` 顶部常量里，改动后重跑一次即可。
 
 ## 已知限制
 

@@ -75,3 +75,6 @@ coverage.json
 
 # 品牌资产草稿/对比图（正式产物在 docs/assets/，由 tools/make_brand_assets.py 生成）
 .brandtmp/
+
+# 线上页面/资产抓取与像素比对草稿（诊断用，不入库）
+.probe/

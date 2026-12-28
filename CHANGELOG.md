@@ -18,6 +18,12 @@
 - 站点接入品牌资产：`docs/index.html` 补 favicon（svg/ico/apple-touch-icon）、`theme-color`、
   Open Graph 标签，顶栏与 Hero 改用真实图标（Hero 右侧蓝区叠白色单色标）。
 - README 顶部改为居中标识 + 一句话定位 + 徽章行；补「品牌图标」章节与 `tools/` 目录说明。
+- **自托管 README 徽章**（`docs/assets/badges/` + `tools/make_badges.py`）：原来 5 个徽章依赖
+  `img.shields.io`，GitHub 会把外部图片重写成 `camo.githubusercontent.com` 代理，这条链路在
+  不少网络环境下不稳定（实测本机 3 次请求 2 次连接失败），徽章会整排显示为空白。现在改为
+  仓库自带 SVG，走 GitHub Pages（`hongls68.github.io`，GitHub 自有域名、不做 camo 代理）直出；
+  脚本按 Arial/微软雅黑逐字量宽并留字体回退余量，实测渲染宽高与声明值完全一致、
+  最小内边距 4px；`--check` 校验 SVG 合法性与 README 引用一致性，已接入 CI 门禁。
 
 - **产品发布片风格演示视频**（`video/make_launch_video.py`）：对齐同赛道高赞作品的视觉语言——
   白底 + 品牌蓝 + 固定顶栏/章节胶囊 + 产品窗口嵌入式真实终端 + 底部口播字幕，
