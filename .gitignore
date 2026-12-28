@@ -78,3 +78,10 @@ coverage.json
 
 # 线上页面/资产抓取与像素比对草稿（诊断用，不入库）
 .probe/
+
+# 93 例测试段的录屏中间产物。
+# video/terminal_93.mp4（裁好的成片片段）与 video/demo_test93.bat（重录用的批处理）
+# 都入库：前者让 make_launch_video.py 能直接复跑，后者是 record_terminal_93.py 的输入。
+video/terminal_93_raw.mp4
+flag_93.done
+video/launch_v*.mp3.key

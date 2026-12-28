@@ -41,8 +41,14 @@
 
 - **产品发布片风格演示视频**（`video/make_launch_video.py`）：对齐同赛道高赞作品的视觉语言——
   白底 + 品牌蓝 + 固定顶栏/章节胶囊 + 产品窗口嵌入式真实终端 + 底部口播字幕，
-  8 个快切镜头、约 87 秒，配 edge-tts 神经网络中文口播（`zh-CN-YunxiNeural`），
+  8 个快切镜头、约 94 秒，配 edge-tts 神经网络中文口播（`zh-CN-YunxiNeural`），
   替换旧版 3 分半静音录屏。同步更新 README / SUBMIT / 投稿文案 / 视频简介。
+- **重录「全量测试」那一镜，把 89 换成仓库当前的 93**（`video/record_terminal_93.py` +
+  `video/demo_test93.bat` + `video/terminal_93.mp4`）：顺带揪出并修掉一个隐藏的编排 bug——
+  `make_launch_video.py` 的分镜循环是 `range(1, len(SCENES)-1)`，最后一条「⑥ 测试与开源交付」
+  既当片尾文案又被循环跳过，**那条终端画面从来没被渲染出来过**。补了一条独立的片尾条目
+  （「片尾 · 开源交付」）后，⑥ 才真正成镜；同时给配音加了按文案 SHA-1 的缓存
+  （`launch_v*.mp3.key`），改一句台词不会让其余 7 句的时长跟着抖动、把已对好的卡点带偏。
 - **推理模型自动兼容**：`explain()` 遇到「temperature 不被允许」的 400 时自动去掉该参数重试，
   实测打通 Kimi `kimi-k3`（推理模型，只允许固定 temperature）；新增 1 个回归测试。
 - `ai_explain.build_validation_record()`：`ai --provider all --out` 一键生成符合赛事

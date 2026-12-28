@@ -76,9 +76,17 @@ SCENES = [
     ("⑤ CLI真实导出 · BOM/网表/DRC", "真实导出",
      "再通过官方CLI从真实运行的编辑器导出BOM、约1兆网表和DRC，如实检出真实违规，不伪造绿灯。",
      93, 16),
+    # 最后一镜单独用 terminal_93.mp4：原素材录于 89 例时期，画面里写 89。
+    # 2026-12-28 重录了 93 例版本（video/record_terminal_93.py），这里换源。
     ("⑥ 测试与开源交付", "完成情况",
-     "89个测试全部通过，GitHub Actions多版本矩阵自动复跑。开源、中文文档、连续开发记录，欢迎复现。",
-     193, 8),
+     "93个测试全部通过，GitHub Actions多版本矩阵自动复跑。开源、中文文档、连续开发记录，欢迎复现。",
+     0, 11, "terminal_93.mp4"),
+    # 片尾独立一条：早先这条文案就挂在 SCENES[-1] 上，而渲染循环是
+    # range(1, len(SCENES)-1)，永远不会跑到最后一个元素 —— 结果 ⑥ 那一镜
+    # 只当了片尾文案，终端画面从来没渲染出来过。拆开就能各归各位。
+    ("片尾 · 开源交付", "欢迎复现",
+     "这就是 eprj3-doctor，让硬件工程下单前的体检自动化。欢迎复现。",
+     0, 0),
 ]
 
 
@@ -88,6 +96,26 @@ def font(path, size):
 
 async def synth(text: str, out: str):
     await edge_tts.Communicate(text, VOICE, rate="+8%").save(out)
+
+
+def synth_cached(text: str, out: str) -> None:
+    """按文案哈希缓存配音。
+
+    edge-tts 是网络服务，同一句话两次合成的音素时长并不保证逐帧一致；
+    这里只改了一句台词，没改的 7 句必须复用上次的 mp3，
+    否则整片的段落时长会一起抖动，前面已经对好的卡点全废。
+    """
+    import hashlib
+
+    key = hashlib.sha1(f"{VOICE}|+8%|{text}".encode()).hexdigest()[:16]
+    stamp = out + ".key"
+    ok = os.path.exists(out) and os.path.exists(stamp)
+    if ok and open(stamp, encoding="utf-8").read().strip() == key:
+        print(f"复用配音 {os.path.basename(out)}", flush=True)
+        return
+    asyncio.run(synth(text, out))
+    with open(stamp, "w", encoding="utf-8") as fh:
+        fh.write(key)
 
 
 def probe_duration(path: str) -> float:
@@ -238,9 +266,10 @@ def run(cmd):
 def main():
     # 1) 逐镜合成语音，测时长
     clips = []
-    for i, (_, _, cue, _, _) in enumerate(SCENES):
+    for i, sc in enumerate(SCENES):
+        cue = sc[2]
         mp3 = os.path.join(VIDEO, f"launch_v{i}.mp3")
-        asyncio.run(synth(cue, mp3))
+        synth_cached(cue, mp3)
         dur = probe_duration(mp3)
         clips.append((mp3, dur))
         print(f"voice {i}: {dur:.2f}s | {cue[:24]}", flush=True)
@@ -260,12 +289,13 @@ def main():
     run(base_in + ["-t", f"{clips[0][1]:.2f}", "-i", intro] + base_out + [intro_mp4])
     run(base_in + ["-t", f"{clips[-1][1]:.2f}", "-i", outro] + base_out + [outro_mp4])
 
-    # 3) 把 terminal_embedded 按分镜时间点切段，每段叠对应顶栏+字幕
-    #    场景 2..7 对应真实终端段
+    # 3) 把终端素材按分镜时间点切段，每段叠对应顶栏+字幕
+    #    场景 2..7 对应真实终端段；最后一个场景可自带素材源（terminal_93.mp4）
     seg_files = []
     t_cursor = 0.0
     for i in range(1, len(SCENES) - 1):
-        chapter, tag, cue, src_start, src_dur = SCENES[i]
+        chapter, tag, cue, src_start, src_dur = SCENES[i][:5]
+        src = SCENES[i][5] if len(SCENES[i]) > 5 else "terminal_embedded.mp4"
         seg_dur = clips[i][1] + 0.6  # 语音后留 0.6s 呼吸
         ov = os.path.join(VIDEO, f"launch_ov_{i}.png")
         make_overlay(ov, chapter, tag, cue)
@@ -274,7 +304,7 @@ def main():
         # 先铺白底产品框架，再把裁掉顶部156px旧模板条的终端叠进窗口
         run([FFMPEG, "-y", "-loop", "1", "-framerate", "12", "-i", ov,
              "-stream_loop", "-1", "-ss", str(src_start), "-t", str(src_dur),
-             "-i", EMBEDDED,
+             "-i", os.path.join(VIDEO, src),
              "-filter_complex",
              "[1:v]crop=1920:924:0:156,"
              "scale=1736:758:force_original_aspect_ratio=increase,crop=1736:758[t];"

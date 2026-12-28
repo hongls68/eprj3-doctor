@@ -249,7 +249,7 @@ python -m unittest discover -s tests -t . -v
 
 ## 演示视频与证据
 
-- `docs/demo-real-terminal.mp4` — **产品发布片风格演示（带中文口播配音）**（1920×1080，约 87 秒，白底 + 品牌蓝 + 固定顶栏/章节胶囊 + 产品窗口嵌入式真实终端 + 底部口播字幕）：8 个快切镜头真实展示 selftest / 坏 BOM 异常检出 / **DeepSeek AI 修复建议** / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 测试与开源交付；配音用 edge-tts 神经网络语音，画面全部来自真实运行、无 mock 与预设结果；渲染方式见 `video/make_launch_video.py`；
+- `docs/demo-real-terminal.mp4` — **产品发布片风格演示（带中文口播配音）**（1920×1080，约 94 秒，白底 + 品牌蓝 + 固定顶栏/章节胶囊 + 产品窗口嵌入式真实终端 + 底部口播字幕）：8 个快切镜头真实展示 selftest / 坏 BOM 异常检出 / **DeepSeek AI 修复建议** / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 全量测试（画面里能看到 `93 cases` 与 `Ran 93 tests ... OK`）；配音用 edge-tts 神经网络语音，画面全部来自真实运行、无 mock 与预设结果；渲染方式见 `video/make_launch_video.py`；
 - `video/eprj3-doctor-demo.mp4` — 分镜解说版（场景、操作、异常处理、完成情况）；
 - `docs/live_export/` — **`live` 命令从真实 EDA 工程导出的 BOM/网表/DRC 产物**（含真实立创编号与真实 DRC 违规记录）；
 - `docs/real_project_report.json` — 对官方教程真实四层板工程（294 器件）的体检 JSON 输出，可直接核对；
