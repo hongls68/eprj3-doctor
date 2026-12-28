@@ -44,6 +44,14 @@ video/min_outro.png
 video/min_outro.mp4
 video/min_labeled.mp4
 video/min_concat.txt
+# 高端质感版渲染中间产物
+video/prem_intro.png
+video/prem_outro.png
+video/prem_bar_*.png
+video/prem_intro.mp4
+video/prem_outro.mp4
+video/prem_labeled.mp4
+video/prem_concat.txt
 
 # 编辑器 / 系统
 .vscode/

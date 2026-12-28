@@ -230,7 +230,7 @@ python -m unittest discover -s tests -t . -v
 
 ## 演示视频与证据
 
-- `docs/demo-real-terminal.mp4` — **真实终端录屏 + 中文分段标题与片头片尾**（1920×1080，约 3 分 31 秒）：在 Windows 控制台真实执行 selftest / 坏 BOM 检出 / **DeepSeek AI 修复建议** / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 全量测试（录屏时为 89 项，当前仓库已增至 93 项），叠加中文分段标题、片头片尾与真实导出证据卡片，所有数字均来自真实产物；渲染方式见 `video/make_final_video.py`；
+- `docs/demo-real-terminal.mp4` — **真实终端录屏 + 高端质感中文分段标题与片头片尾**（1920×1080，约 3 分 32 秒，深炭黑 + 香槟金 + 思源宋体，大留白克制风格）：在 Windows 控制台真实执行 selftest / 坏 BOM 检出 / **DeepSeek AI 修复建议** / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 全量测试（录屏时为 89 项，当前仓库已增至 93 项），所有数字均来自真实产物；渲染方式见 `video/make_premium_video.py`；
 - `video/eprj3-doctor-demo.mp4` — 分镜解说版（场景、操作、异常处理、完成情况）；
 - `docs/live_export/` — **`live` 命令从真实 EDA 工程导出的 BOM/网表/DRC 产物**（含真实立创编号与真实 DRC 违规记录）；
 - `docs/real_project_report.json` — 对官方教程真实四层板工程（294 器件）的体检 JSON 输出，可直接核对；
@@ -280,8 +280,9 @@ eprj3-doctor/
 │   ├── eprj3-doctor-demo.mp4 # 早期分镜成片（约50秒）
 │   ├── 录制脚本.md           # 演示视频分镜+口播稿
 │   ├── 视频简介.txt          # 发布文案（含参赛话题）
-│   ├── make_final_video.py   # 成片渲染脚本（PIL+ffmpeg，产出 docs/demo-real-terminal.mp4）
+│   ├── make_premium_video.py # 高端质感成片渲染脚本（深炭黑+香槟金+思源宋体，产出 docs/demo-real-terminal.mp4）
 │   ├── make_final_video.py   # 早期模板版渲染脚本
+│   ├── make_minimal_video.py # 极简/裸奔版渲染脚本
 │   ├── record_terminal.py    # 真实终端录屏（gdigrab）
 │   ├── demo_session.bat      # 录屏演示命令序列
 │   ├── live_demo.bat         # 登录后一键真实导出演示
@@ -294,7 +295,7 @@ eprj3-doctor/
 │   ├── ai_validation.json       # DeepSeek 真实调用验证记录
 │   ├── real_project_report.json # 真实工程体检 JSON 样例
 │   ├── live_export/             # live 命令真实导出产物（BOM/网表/DRC）
-│   └── demo-real-terminal.mp4  # 真实终端录屏 + 中文分段标题演示（正式提交成片）
+│   └── demo-real-terminal.mp4  # 高端质感真实终端录屏演示（正式提交成片）
 ├── 验收表.md                # 目标验收表
 ├── SUBMIT.md                # 赛事提交清单
 ├── 投稿一键复制.md          # 赛事投稿文案
