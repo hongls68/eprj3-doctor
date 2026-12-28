@@ -78,7 +78,7 @@ python -m eprj3_doctor live tests/fixtures/real_project/prompt-badge-4layer.eprj
 
 ## 环境要求
 
-- Python 3.9+（CI 覆盖 3.10 / 3.13，本地在 3.13 验证）
+- Python 3.9+（CI 覆盖 3.9 / 3.11 / 3.13，本地在 3.13 验证）
 - 仅标准库；解析 XLSX 时可选 `pip install openpyxl`（不装则自动跳过并提示）
 - 可选：嘉立创EDA专业版桌面客户端 v4.1.70+（用于 CLI 接入）
 
@@ -185,6 +185,20 @@ python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录
 ```
 
 ## 测试
+
+### 三个可复现验收案例（对照赛事「至少 3 个可运行测试案例」要求）
+
+安装步骤见上文「安装 / 体验」，三条命令在仓库根目录直接运行，预期结果均来自真实执行：
+
+| # | 运行命令 | 预期结果 | 退出码 |
+|---|---|---|---|
+| 1 | `python -m eprj3_doctor selftest` | 输出 `good_project: passed=True, health=100`、`broken_project: passed=False`、`SELFTEST OK` | `0` |
+| 2 | `python -m eprj3_doctor check tests/fixtures/bad_bom_project` | 结论「未通过 ✗」，健康分 `51/100`，`ERROR=3`（`BOM_MISSING_LCSC`×2、`BOM_DUPLICATE_REF`×1）+ `WARNING=1`（`NET_SINGLE_PIN`） | `1` |
+| 3 | `python -m eprj3_doctor check tests/fixtures/real_project` | 结论「通过 ✓」，健康分 `97/100`，`SCH_REAL_DATA` 解析真实 `.esch2`：294 个带位号器件、756 条连线、141 个引脚 | `0` |
+
+> 案例 2 演示异常检出（条件变化/异常输入如何处理），案例 3 证明真实工程数据接入，案例 1 验证安装正确。更多用例见 `验收表.md`（A1–A17）与 `tests/`（89 例）。
+
+### 全量单元测试
 
 ```bash
 python -m unittest discover -s tests -t . -v
