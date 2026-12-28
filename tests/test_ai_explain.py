@@ -108,6 +108,27 @@ class TestAIExplain(unittest.TestCase):
                 self.assertRaisesRegex(AIExplainError, "返回格式异常"):
             explain(report, provider="deepseek", api_key="sk-test")
 
+    def test_reasoning_model_temperature_fallback(self):
+        """推理模型拒绝 temperature 时自动去掉重试一次，仍返回正常解读。"""
+        report = Report(project_root="/tmp/demo")
+        bad_temp = urllib.error.HTTPError(
+            "https://api.moonshot.cn/v1/chat/completions", 400, "Bad Request", {}, None
+        )
+        bad_temp.read = lambda: b'{"error":{"message":"invalid temperature: only 1 is allowed"}}'
+        ok_body = json.dumps({
+            "choices": [{"message": {"content": "修复建议"}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        }).encode("utf-8")
+        ok_resp = mock.MagicMock()
+        ok_resp.read.return_value = ok_body
+        ok_resp.__enter__ = mock.Mock(return_value=ok_resp)
+        ok_resp.__exit__ = mock.Mock(return_value=False)
+        with mock.patch("urllib.request.urlopen", side_effect=[bad_temp, ok_resp]) as m:
+            res = explain(report, provider="kimi", model="kimi-k3", api_key="sk-test")
+        self.assertEqual(res.explanation, "修复建议")
+        self.assertEqual(m.call_count, 2)
+        self.assertNotIn("temperature", json.loads(m.call_args[0][0].data.decode("utf-8")))
+
     def test_validation_record_has_official_fields_without_key(self):
         """生成的验证记录含官方全部字段，且绝不泄露 API key。"""
         report = _run_report(Path("tests/fixtures/bad_bom_project"))

@@ -9,6 +9,8 @@
 
 ### 新增
 
+- **推理模型自动兼容**：`explain()` 遇到「temperature 不被允许」的 400 时自动去掉该参数重试，
+  实测打通 Kimi `kimi-k3`（推理模型，只允许固定 temperature）；新增 1 个回归测试。
 - `ai_explain.build_validation_record()`：`ai --provider all --out` 一键生成符合赛事
   「模型接入与兼容性」官方字段要求的验证记录（模型名称及版本、测试样例、预期结果、
   运行命令、是否通过），复现命令不含 API key；新增 3 个测试覆盖 5 家厂商可切换、
@@ -18,8 +20,9 @@
 
 - README 补「AI 解读与多厂商兼容性验证」用法与「三个可复现验收案例」速查表；
   对齐主赛原文与传播活动规则的区分，补齐 `docs/ai_validation.json` 官方字段。
-- 新增 `docs/model_compatibility.json`：同一作品版本 + 同一组样例实测通过 2 家厂商
-  （DeepSeek `deepseek-chat`、通义千问 `qwen-plus`），含官方要求的全部字段。
+- 新增 `docs/model_compatibility.json`：同一作品版本 + 同一组样例实测通过 3 家厂商
+  （DeepSeek `deepseek-chat`、通义千问 `qwen-plus`、Kimi `kimi-k3`），含官方要求的全部字段。
+- 测试规模 92 → 93。
 
 ## [0.2.2] - 2026-12-25
 

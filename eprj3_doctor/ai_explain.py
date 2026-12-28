@@ -133,22 +133,36 @@ def explain(report: Report, provider: str = "deepseek",
             {"role": "user", "content": build_prompt(report)},
         ],
     }
-    req = urllib.request.Request(
-        preset["base_url"],
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + key,
-        },
-        method="POST",
-    )
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + key,
+    }
+
+    def post(data: dict[str, Any]) -> dict[str, Any]:
+        req = urllib.request.Request(
+            preset["base_url"],
+            data=json.dumps(data, ensure_ascii=False).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
     t0 = time.monotonic()
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
+        body = post(payload)
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", "replace")[:300]
-        raise AIExplainError(f"{preset['name']} HTTP {exc.code}: {detail}") from exc
+        # 推理类模型（如 kimi-k3 / k3.1-pro）只允许固定 temperature，
+        # 去掉该参数后自动重试一次，保证换模型后仍可实际运行
+        if exc.code == 400 and "temperature" in detail.lower():
+            payload.pop("temperature", None)
+            try:
+                body = post(payload)
+            except (urllib.error.HTTPError, urllib.error.URLError, OSError, ValueError) as exc2:
+                raise AIExplainError(f"{preset['name']} 调用失败: {exc2}") from exc2
+        else:
+            raise AIExplainError(f"{preset['name']} HTTP {exc.code}: {detail}") from exc
     except (urllib.error.URLError, OSError, ValueError) as exc:
         raise AIExplainError(f"{preset['name']} 调用失败: {exc}") from exc
     elapsed = time.monotonic() - t0

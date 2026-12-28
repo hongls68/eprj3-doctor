@@ -4,9 +4,10 @@
   "passed": false,
   "vendors": [
     "DeepSeek",
-    "通义千问"
+    "通义千问",
+    "Kimi"
   ],
-  "verification_note": "按赛事官方「模型接入与兼容性」要求记录：使用同一作品版本（ai_explain 的 build_prompt/explain 实现未变）与同一组测试样例（tests/fixtures/bad_bom_project，健康分 51）验证不同厂商；每家注明模型名称及版本、测试样例、预期结果及运行命令；只统计实测通过者，同一家只计一次。当前实测通过 2 家（DeepSeek、通义千问），其余厂商未配置 API key、未实测。",
+  "verification_note": "按赛事官方「模型接入与兼容性」要求记录：使用同一作品版本与同一组测试样例（tests/fixtures/bad_bom_project，健康分 51）验证不同厂商；每家注明模型名称及版本、测试样例、预期结果及运行命令；只统计实测通过者，同一家厂商只计一次。当前实测通过 3 家（DeepSeek、通义千问、Kimi），其余厂商未配置 API key、未实测。",
   "results": [
     {
       "provider": "deepseek",
@@ -34,6 +35,20 @@
       "test_sample": "bad_bom_project",
       "expected_result": "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；API key 不落盘、不篡改体检结果",
       "run_command": "python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider qwen",
+      "passed": true
+    },
+    {
+      "provider": "kimi",
+      "vendor": "Kimi",
+      "model": "kimi-k3",
+      "explanation": "**最优先修复**\n\n1. **C1、U1 缺少立创编号**：无法自动配单，贴片时无料可贴。\n2. **R1 重复出现 2 次**：会导致重复贴装或数量错误，属直接贴装错误。\n3. **NC_PIN（U1-PA5）悬空**：若实际应为配置引脚，可能造成功能异常。\n\n**下单/贴片风险**\n\n- C1、U1 无编号 → SMT 系统无法匹配物料，工单被退回或转为人工补料，延误交期。\n- R1 重复 → 位号不唯一，可能贴错位置或数量翻倍，需返工。\n\n**修复步骤**\n\n1. 在嘉立创EDA中为 C1、U1 指定立创商城有货型号，重新导出 BOM。\n2. 检查 BOM.csv，删除 R1 重复行，确保位号唯一。\n3. 确认 NC_PIN 是否为测试点/保留引脚；若不是，补上连接后重新导出网表与 BOM，复检通过再下单。",
+      "elapsed_seconds": 12.77,
+      "prompt_tokens": 468,
+      "completion_tokens": 518,
+      "model_version": "kimi-k3（Moonshot 官方 API 模型；该 key 授权 kimi-k3 / kimi-k3.1-pro）",
+      "test_sample": "bad_bom_project",
+      "expected_result": "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；API key 不落盘、不篡改体检结果",
+      "run_command": "python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider kimi --model kimi-k3",
       "passed": true
     }
   ]
