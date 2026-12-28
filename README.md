@@ -184,6 +184,26 @@ python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录
     网络 NC_PIN 只有 1 个引脚（U1-PA5），疑似悬空。
 ```
 
+### 6. AI 解读与多厂商兼容性验证（可选增强）
+
+用大模型把结构化体检事实解读成修复优先级与下单风险，支持 5 家国内主流厂商，零第三方依赖：
+
+```bash
+# 单厂商（key 从环境变量读取，也可 --api-key 传入；绝不落盘）
+export DEEPSEEK_API_KEY=sk-...
+python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider deepseek
+
+# 一键批量实测所有已配置 key 的厂商，生成符合赛事官方字段要求的验证记录
+export DASHSCOPE_API_KEY=sk-...   # 通义千问（可选，配哪家测哪家）
+export MOONSHOT_API_KEY=sk-...    # Kimi
+export ZHIPU_API_KEY=sk-...       # 智谱 GLM
+export ARK_API_KEY=sk-...         # 豆包
+python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider all \
+    --out docs/model_compatibility.json
+```
+
+`--out` 生成的记录含赛事「模型接入与兼容性」要求的全部字段（模型名称及版本、测试样例、预期结果、运行命令、是否通过），且**复现命令不含 API key**。同一作品版本 + 同一组样例实测通过的厂商越多，兼容性加分越多（只统计实测通过者，未配置 key 的厂商不写入）。DeepSeek 的真实调用记录见 `docs/ai_validation.json`。
+
 ## 测试
 
 ### 三个可复现验收案例（对照赛事「至少 3 个可运行测试案例」要求）
@@ -196,7 +216,7 @@ python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录
 | 2 | `python -m eprj3_doctor check tests/fixtures/bad_bom_project` | 结论「未通过 ✗」，健康分 `51/100`，`ERROR=3`（`BOM_MISSING_LCSC`×2、`BOM_DUPLICATE_REF`×1）+ `WARNING=1`（`NET_SINGLE_PIN`） | `1` |
 | 3 | `python -m eprj3_doctor check tests/fixtures/real_project` | 结论「通过 ✓」，健康分 `97/100`，`SCH_REAL_DATA` 解析真实 `.esch2`：294 个带位号器件、756 条连线、141 个引脚 | `0` |
 
-> 案例 2 演示异常检出（条件变化/异常输入如何处理），案例 3 证明真实工程数据接入，案例 1 验证安装正确。更多用例见 `验收表.md`（A1–A17）与 `tests/`（89 例）。
+> 案例 2 演示异常检出（条件变化/异常输入如何处理），案例 3 证明真实工程数据接入，案例 1 验证安装正确。更多用例见 `验收表.md`（A1–A17）与 `tests/`（92 例）。
 
 ### 全量单元测试
 
@@ -204,13 +224,13 @@ python -m eprj3_doctor check D:/work/prompt-badge --cli-export-dir <导出目录
 python -m unittest discover -s tests -t . -v
 ```
 
-共 **89 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock，含 XLSX/PCB DRC/双版本 API 根兜底）、一致性校验、`live` 端到端流程与编辑器状态预检；另有 20 个专项回归案例（`tests/test_regressions.py`）锁定列名错配、合并位号查重、`.enet` 解析、网表括号格式、GBK 回退、非法路径退出码、非 UTF-8 控制台、NUL 字节 BOM 等已修复问题，以及 14 个 **fuzz 鲁棒性案例**（`tests/test_fuzz_robustness.py`）验证畸形/截断/随机输入下解析器只报告不崩溃。当前全部通过（Python 3.9 与 3.13 双版本实测），生产代码测试覆盖率达 **83%**。
+共 **92 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock，含 XLSX/PCB DRC/双版本 API 根兜底）、一致性校验、`live` 端到端流程与编辑器状态预检；另有 5 个 AI 解释器案例（`tests/test_ai_explain.py`，覆盖 5 家厂商可切换、HTTP/格式异常降级、官方字段验证记录）、20 个专项回归案例（`tests/test_regressions.py`）锁定列名错配、合并位号查重、`.enet` 解析、网表括号格式、GBK 回退、非法路径退出码、非 UTF-8 控制台、NUL 字节 BOM 等已修复问题，以及 14 个 **fuzz 鲁棒性案例**（`tests/test_fuzz_robustness.py`）验证畸形/截断/随机输入下解析器只报告不崩溃。当前全部通过（Python 3.9 与 3.13 双版本实测），生产代码测试覆盖率达 **83%**。
 
 质量由 **GitHub Actions CI** 三重门禁保障：① ruff + mypy 静态检查；② ubuntu/windows × Python 3.9/3.11/3.13 测试矩阵（真实 `pip install` 路径 + console script 验证）；③ 真实工程 fixture 体检断言。每次 push 自动复跑，详见 [.github/workflows/ci.yml](.github/workflows/ci.yml) 与 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 演示视频与证据
 
-- `docs/demo-real-terminal.mp4` — **真实终端裸奔录屏**（1920×1080，约 3 分 30 秒，仅片头片尾两页白字，全程无标题条/无装饰）：在 Windows 控制台真实执行 selftest / 坏 BOM 检出 / **DeepSeek AI 修复建议** / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 全量 89 项测试，所有输出均来自真实运行；重制方式见 `video/make_minimal_video.py`；
+- `docs/demo-real-terminal.mp4` — **真实终端裸奔录屏**（1920×1080，约 3 分 30 秒，仅片头片尾两页白字，全程无标题条/无装饰）：在 Windows 控制台真实执行 selftest / 坏 BOM 检出 / **DeepSeek AI 修复建议** / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 全量测试（录屏时为 89 项，当前仓库已增至 92 项），所有输出均来自真实运行；重制方式见 `video/make_minimal_video.py`；
 - `video/eprj3-doctor-demo.mp4` — 分镜解说版（场景、操作、异常处理、完成情况）；
 - `docs/live_export/` — **`live` 命令从真实 EDA 工程导出的 BOM/网表/DRC 产物**（含真实立创编号与真实 DRC 违规记录）；
 - `docs/real_project_report.json` — 对官方教程真实四层板工程（294 器件）的体检 JSON 输出，可直接核对；

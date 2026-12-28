@@ -233,7 +233,7 @@ def cmd_loginstate(args: argparse.Namespace) -> int:
 
 
 def cmd_ai(args: argparse.Namespace) -> int:
-    from .ai_explain import PROVIDERS, AIExplainError, explain
+    from .ai_explain import PROVIDERS, AIExplainError, build_validation_record, explain
 
     root = Path(args.path).expanduser()
     report = _run_report(root)
@@ -264,14 +264,14 @@ def cmd_ai(args: argparse.Namespace) -> int:
                 return 1
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        # 复现命令不含 --api-key，绝不把凭据写进验证记录
+        cmd_parts = ["python -m eprj3_doctor ai", str(args.path),
+                     "--provider", args.provider]
+        if args.model:
+            cmd_parts += ["--model", args.model]
+        record = build_validation_record(report, results, " ".join(cmd_parts))
         with open(args.out, "w", encoding="utf-8") as fh:
-            json.dump({
-                "project_root": report.project_root,
-                "health_score": report.health_score,
-                "passed": report.passed,
-                "vendors": [r["vendor"] for r in results],
-                "results": results,
-            }, fh, ensure_ascii=False, indent=2)
+            json.dump(record, fh, ensure_ascii=False, indent=2)
         print(f"验证记录已写入: {args.out}")
     return 0 if results else 1
 
