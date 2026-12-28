@@ -363,9 +363,24 @@ def render() -> int:
     return 0
 
 
-def check() -> int:
-    from PIL import Image
+def png_size(path: Path) -> tuple[int, int]:
+    """不依赖 Pillow 读 PNG 尺寸。
 
+    CI 的 lint job 只装 ruff/mypy，本仓库又主打"零第三方依赖"，
+    自检门禁没理由反过来要求装 Pillow。PNG 头就是
+    8 字节签名 + IHDR chunk，宽高是大端 uint32，直接切字节即可。
+    """
+    import struct
+
+    with path.open("rb") as f:
+        head = f.read(24)
+    if len(head) < 24 or head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+        raise ValueError(f"{path.name} 不是合法的 PNG")
+    w, h = struct.unpack(">II", head[16:24])
+    return int(w), int(h)
+
+
+def check() -> int:
     readme = ROOT / "README.md"
     text = readme.read_text(encoding="utf-8") if readme.exists() else ""
     problems = []
@@ -374,7 +389,7 @@ def check() -> int:
         if not p.exists():
             problems.append(f"{p.relative_to(ROOT)} 不存在，先跑一次生成")
         else:
-            iw, ih = Image.open(p).size
+            iw, ih = png_size(p)
             if iw != w:
                 problems.append(f"{name} 宽度应为 {w}，实际 {iw}")
             if not auto and ih != h:
