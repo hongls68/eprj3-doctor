@@ -18,6 +18,8 @@
 
 - README 补「AI 解读与多厂商兼容性验证」用法与「三个可复现验收案例」速查表；
   对齐主赛原文与传播活动规则的区分，补齐 `docs/ai_validation.json` 官方字段。
+- 新增 `docs/model_compatibility.json`：同一作品版本 + 同一组样例实测通过 2 家厂商
+  （DeepSeek `deepseek-chat`、通义千问 `qwen-plus`），含官方要求的全部字段。
 
 ## [0.2.2] - 2026-12-25
 

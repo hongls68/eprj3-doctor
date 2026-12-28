@@ -1,0 +1,40 @@
+{
+  "project_root": "C:\\Users\\user\\WorkBuddy\\2026-12-18-09-53-21\\eprj3-doctor\\tests\\fixtures\\bad_bom_project",
+  "health_score": 51,
+  "passed": false,
+  "vendors": [
+    "DeepSeek",
+    "通义千问"
+  ],
+  "verification_note": "按赛事官方「模型接入与兼容性」要求记录：使用同一作品版本（ai_explain 的 build_prompt/explain 实现未变）与同一组测试样例（tests/fixtures/bad_bom_project，健康分 51）验证不同厂商；每家注明模型名称及版本、测试样例、预期结果及运行命令；只统计实测通过者，同一家只计一次。当前实测通过 2 家（DeepSeek、通义千问），其余厂商未配置 API key、未实测。",
+  "results": [
+    {
+      "provider": "deepseek",
+      "vendor": "DeepSeek",
+      "model": "deepseek-chat",
+      "model_version": "deepseek-chat（DeepSeek 官方 API 模型别名；以调用时在线模型为准）",
+      "test_sample": "bad_bom_project",
+      "expected_result": "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；API key 不落盘、不篡改体检结果",
+      "run_command": "python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider deepseek",
+      "passed": true,
+      "explanation": "**1) 最优先修复**\n- C1、U1 缺合法立创编号（ERROR）：SMT 无法匹配料号，直接卡单。\n- R1 在 BOM 重复 2 次（ERROR）：会重复贴装/数量翻倍，属硬性错误。\n- NC_PIN 单引脚（WARNING）：需确认是测试点还是漏连。\n\n**2) 下单/贴片风险**\n- 缺编号器件会被判为“无料/待确认”，导致整单退回或人工补料延误。\n- R1 重复会使贴片数量与坐标冲突，可能错贴、多贴，返修成本高。\n- NC_PIN 若为漏连，板子功能异常但体检不拦，属隐性风险。\n\n**3) 修复步骤**\n1. 在嘉立创EDA中为 C1、U1 选定立创商城有货型号，确认编号为 C+数字。\n2. 打开 BOM.csv 删除 R1 重复行，核对位号唯一。\n3. 确认 NC_PIN 用途：测试点则标注，否则补连接。\n4. 重新导出 BOM 与网表，复跑体检至 ERROR=0 再下单。",
+      "elapsed_seconds": 3.05,
+      "prompt_tokens": 404,
+      "completion_tokens": 268
+    },
+    {
+      "provider": "qwen",
+      "vendor": "通义千问",
+      "model": "qwen-plus",
+      "explanation": "**最优先修复：**  \n1. **C1、U1 无立创编号（ERROR）**：导致无法采购贴片，必须关联嘉立创商城有货型号；  \n2. **R1 位号重复（ERROR）**：BOM 中同一位号出现两次，贴片机将误贴或报错。  \n\n**下单/贴片风险：**  \nBOM 缺失合法 LCSC 编号 → 嘉立创无法识别器件，订单被拒；R1 重复 → 贴片错料、短路或开路风险极高。  \n\n**修复步骤：**  \n① 在嘉立创EDA中为 C1、U1 分别选型并分配有效 LCSC 编号（如 C25804）；  \n② 删除 BOM.csv 中 R1 的重复行，确保每个位号唯一；  \n③ 重新导出 BOM.csv 并运行 eprj3-doctor 复检。  \n（NC_PIN 悬空属低风险，可后置确认）",
+      "elapsed_seconds": 5.64,
+      "prompt_tokens": 439,
+      "completion_tokens": 232,
+      "model_version": "qwen-plus（通义千问 官方 API 模型别名；以调用时在线模型为准）",
+      "test_sample": "bad_bom_project",
+      "expected_result": "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；API key 不落盘、不篡改体检结果",
+      "run_command": "python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider qwen",
+      "passed": true
+    }
+  ]
+}

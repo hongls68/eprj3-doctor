@@ -5,7 +5,7 @@
   "vendors": [
     "DeepSeek"
   ],
-  "verification_note": "按赛事官方「模型接入与兼容性」要求记录：使用同一作品版本与同一组测试样例验证；每家注明模型名称及版本、测试样例、预期结果及运行命令；只统计实测通过者。当前实测通过 1 家（DeepSeek），其余厂商未配置 API key、未实测。",
+  "verification_note": "DeepSeek 单家实测记录；多厂商兼容性汇总见 docs/model_compatibility.json（当前实测通过 2 家：DeepSeek、通义千问）。按赛事官方「模型接入与兼容性」要求，每家注明模型名称及版本、测试样例、预期结果及运行命令，只统计实测通过者。",
   "results": [
     {
       "provider": "deepseek",
