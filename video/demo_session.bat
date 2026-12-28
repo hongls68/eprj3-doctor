@@ -78,7 +78,7 @@ ping -n 10 127.0.0.1 >nul
 
 call :mark 6
 cls
-echo [6/6] FULL TEST SUITE - 89 cases, CI matrix Python 3.9 / 3.11 / 3.13
+echo [6/6] FULL TEST SUITE - 93 cases, CI matrix Python 3.9 / 3.11 / 3.13
 echo       verbose mode: every test name streams as it completes
 echo --------------------------------------------------------------------------------
 python -m unittest discover -s tests -t . -v

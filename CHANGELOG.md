@@ -9,6 +9,16 @@
 
 ### 新增
 
+- **品牌图标体系**（`docs/assets/` + `tools/make_brand_assets.py`）：语义为「PCB 走线起笔 →
+  心电尖峰 → 收尾成对勾」的单笔画标识，方形徽标内占 65% 宽度、四边留白误差 ≤2px。
+  一次生成 SVG 主标/小尺寸加粗标/透明单色标 + 512/256/128/64 PNG + apple-touch-icon +
+  多尺寸 `favicon.ico` + 1280×640 OG 预览图；脚本自带 `--check` 自检（尺寸、圆角透明、
+  中心笔画像素）。路径刻意去掉心电 Q 波：实测带 Q 波版本 32px 下会糊成 25% 宽实心带，
+  去掉后降到 15.6%。
+- 站点接入品牌资产：`docs/index.html` 补 favicon（svg/ico/apple-touch-icon）、`theme-color`、
+  Open Graph 标签，顶栏与 Hero 改用真实图标（Hero 右侧蓝区叠白色单色标）。
+- README 顶部改为居中标识 + 一句话定位 + 徽章行；补「品牌图标」章节与 `tools/` 目录说明。
+
 - **产品发布片风格演示视频**（`video/make_launch_video.py`）：对齐同赛道高赞作品的视觉语言——
   白底 + 品牌蓝 + 固定顶栏/章节胶囊 + 产品窗口嵌入式真实终端 + 底部口播字幕，
   8 个快切镜头、约 87 秒，配 edge-tts 神经网络中文口播（`zh-CN-YunxiNeural`），

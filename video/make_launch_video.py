@@ -2,7 +2,7 @@
 """产品发布片风格重制：亮色产品风 + 固定顶栏 + 章节胶囊 + neural 口播 + 底部字幕。
 
 视觉语言对齐同赛道高赞作品（BV1B22nzsEwn）：白底 + 品牌蓝 + 深海军蓝，
-固定顶栏显示 Logo / 当前章节 / 阶段胶囊，底部深蓝口播字幕条。
+固定顶栏显示品牌图标 / 当前章节 / 阶段胶囊，底部深蓝口播字幕条。
 真实终端内容取自已录好的 terminal_embedded.mp4，按口播节奏卡点分段；
 配音用 edge-tts 微软神经网络语音（zh-CN-YunxiNeural），非机械音。
 
@@ -99,21 +99,15 @@ def probe_duration(path: str) -> float:
     return float(r.stdout.strip())
 
 
-def draw_topbar(d, chapter, tag):
-    d.rectangle([0, 0, W, TOPBAR_H], fill=WHITE)
-    d.line([(0, TOPBAR_H - 2), (W, TOPBAR_H - 2)], fill=LINE, width=2)
-    # Logo 方块
-    d.rounded_rectangle([36, 18, 88, 70], radius=10, fill=BLUE)
-    d.text((48, 24), "E", font=font(F_LIGHT, 34), fill=WHITE)
-    d.text((104, 26), "eprj3-doctor", font=font(F_BD, 30), fill=INK)
-    # 中间章节
-    d.text((470, 28), chapter, font=font(F_RG, 27), fill=GRAY)
-    # 右侧蓝色胶囊
-    f = font(F_BD, 24)
-    tw = int(d.textlength(tag, font=f)) + 56
-    x = W - 36 - tw
-    d.rounded_rectangle([x, 20, W - 36, 68], radius=24, fill=BLUE)
-    d.text((x + 28, 27), tag, font=f, fill=WHITE)
+LOGO_PNG = os.path.join(DOCS, "assets", "logo-128.png")
+LOGO_BOX = (36, 18, 88, 70)   # 顶栏图标位置，52x52
+
+
+def draw_logo(img, box=LOGO_BOX):
+    """贴品牌图标。图标自带圆角与透明底，按 alpha 直接粘贴即可。"""
+    size = box[2] - box[0]
+    logo = Image.open(LOGO_PNG).convert("RGBA").resize((size, size), Image.LANCZOS)
+    img.paste(logo, (box[0], box[1]), logo)
 
 
 def _sub_lines(d, text, max_w=W - 140, size=38):
@@ -155,8 +149,7 @@ def make_intro(path, cue_text):
     img = Image.new("RGB", (W, H), WHITE)
     d = ImageDraw.Draw(img)
     d.polygon([(1180, 0), (W, 0), (W, H), (960, H)], fill=BLUE)
-    d.rounded_rectangle([36, 18, 88, 70], radius=10, fill=BLUE)
-    d.text((48, 24), "E", font=font(F_LIGHT, 34), fill=WHITE)
+    draw_logo(img)
     d.text((104, 26), "eprj3-doctor", font=font(F_BD, 30), fill=INK)
     d.text((110, 250), "我做了个", font=font(F_BD, 108), fill=INK)
     d.text((110, 390), "工程体检助手", font=font(F_BD, 108), fill=BLUE)
@@ -179,8 +172,7 @@ def make_outro(path, cue_text):
     img = Image.new("RGB", (W, H), WHITE)
     d = ImageDraw.Draw(img)
     d.polygon([(1180, 0), (W, 0), (W, H), (960, H)], fill=BLUE)
-    d.rounded_rectangle([36, 18, 88, 70], radius=10, fill=BLUE)
-    d.text((48, 24), "E", font=font(F_LIGHT, 34), fill=WHITE)
+    draw_logo(img)
     d.text((104, 26), "eprj3-doctor", font=font(F_BD, 30), fill=INK)
     d.text((110, 290), "实测完成 · 开源交付", font=font(F_BD, 88), fill=INK)
     d.text((110, 420), "静态体检 → CLI 真实导出 → AI 修复闭环",
@@ -205,8 +197,7 @@ def make_overlay(path, chapter, tag, cue_text):
     # 顶栏
     d.rectangle([0, 0, W, TOPBAR_H], fill=(*WHITE, 255))
     d.line([(0, TOPBAR_H - 2), (W, TOPBAR_H - 2)], fill=(*LINE, 255), width=2)
-    d.rounded_rectangle([36, 18, 88, 70], radius=10, fill=(*BLUE, 255))
-    d.text((48, 24), "E", font=font(F_LIGHT, 34), fill=(*WHITE, 255))
+    draw_logo(img)
     d.text((104, 26), "eprj3-doctor", font=font(F_BD, 30), fill=(*INK, 255))
     d.text((470, 28), chapter, font=font(F_RG, 27), fill=(*GRAY, 255))
     f = font(F_BD, 24)

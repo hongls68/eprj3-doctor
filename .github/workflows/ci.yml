@@ -21,7 +21,7 @@ jobs:
         run: python -m pip install --upgrade pip ruff mypy
 
       - name: Ruff lint gate
-        run: ruff check eprj3_doctor tests
+        run: ruff check eprj3_doctor tests tools
 
       - name: Mypy type gate (production code)
         run: mypy eprj3_doctor

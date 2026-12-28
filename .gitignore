@@ -72,3 +72,6 @@ Thumbs.db
 # coverage 度量产物（本地/CI 临时文件）
 .coverage
 coverage.json
+
+# 品牌资产草稿/对比图（正式产物在 docs/assets/，由 tools/make_brand_assets.py 生成）
+.brandtmp/

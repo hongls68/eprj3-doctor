@@ -1,10 +1,21 @@
-# eprj3-doctor — 嘉立创EDA 工程体检助手
+<p align="center">
+  <img src="docs/assets/logo-128.png" alt="eprj3-doctor" width="92" height="92">
+</p>
 
-[![CI](https://github.com/hongls68/eprj3-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/hongls68/eprj3-doctor/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-v0.2.2-blue)](CHANGELOG.md)
-[![Python](https://img.shields.io/badge/python-3.9%20%7C%203.11%20%7C%203.13-blue)](pyproject.toml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-89%20passed-brightgreen)](tests/)
+<h1 align="center">eprj3-doctor</h1>
+
+<p align="center"><strong>嘉立创EDA 专业版 <code>.eprj3</code> 工程 · 下单前体检助手</strong></p>
+
+<p align="center">坏 BOM 拦截 · 位号重复 · 网表悬空 · CLI 真实导出 · AI 修复建议</p>
+
+<p align="center">
+  <a href="https://github.com/hongls68/eprj3-doctor/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/hongls68/eprj3-doctor/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.2.2-blue">
+  <img alt="Python" src="https://img.shields.io/badge/python-3.9%20%7C%203.11%20%7C%203.13-blue">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-green"></a>
+  <a href="tests/"><img alt="Tests" src="https://img.shields.io/badge/tests-93%20passed-brightgreen"></a>
+  <a href="https://hongls68.github.io/eprj3-doctor/"><img alt="Demo" src="https://img.shields.io/badge/demo-%E5%9C%A8%E7%BA%BF%E4%B8%BB%E9%A1%B5-2563EB"></a>
+</p>
 
 > #嘉立创EDA AI生态热身赛
 
@@ -293,20 +304,36 @@ eprj3-doctor/
 │   ├── make_slides.py        # 分镜图生成脚本
 │   ├── captures/             # 真实命令输出素材
 │   └── slides/               # 7 张分镜图
-├── .github/workflows/ci.yml # GitHub Actions CI（ruff/mypy + ubuntu-24.04/windows × 3.9/3.11/3.13 + 真实工程断言）
+├── tools/
+│   └── make_brand_assets.py  # 品牌图标生成器（SVG 源 → PNG/ICO/OG 图，含产物自检）
+├── .github/
+│   ├── workflows/ci.yml    # GitHub Actions CI（ruff/mypy + ubuntu-24.04/windows × 3.9/3.11/3.13 + 真实工程断言）
+│   ├── ISSUE_TEMPLATE/     # bug_report / feature_request
+│   └── PULL_REQUEST_TEMPLATE.md
 ├── docs/
-│   ├── ai_validation.json       # DeepSeek 真实调用验证记录
+│   ├── index.html             # GitHub Pages 可视化主页（在线站点入口）
+│   ├── assets/                # 品牌图标资产（SVG 源 + 多尺寸 PNG/ICO + OG 预览图）
+│   ├── ai_validation.json     # DeepSeek 真实调用验证记录
+│   ├── model_compatibility.json # DeepSeek / 通义千问 / Kimi 三家实测记录
 │   ├── real_project_report.json # 真实工程体检 JSON 样例
-│   ├── live_export/             # live 命令真实导出产物（BOM/网表/DRC）
-│   └── demo-real-terminal.mp4  # 高端质感真实终端录屏演示（正式提交成片）
+│   ├── live_export/           # live 命令真实导出产物（BOM/网表/DRC）
+│   └── demo-real-terminal.mp4 # 真实终端录屏演示（正式提交成片）
 ├── 验收表.md                # 目标验收表
 ├── SUBMIT.md                # 赛事提交清单
 ├── 投稿一键复制.md          # 赛事投稿文案
-├── 抱佛脚一次性修复.md      # 修复经验记录
 ├── CHANGELOG.md             # 版本变更日志（Keep a Changelog）
 ├── LICENSE                  # Apache-2.0
 └── README.md
 ```
+
+## 品牌图标
+
+图标语义：**一条 PCB 走线从左侧进入 → 中段跳起心电尖峰（体检波形）→ 落入谷点 → 向右上方收尾成对勾（体检通过）**。单笔画、圆端圆角，方形徽标内占 65% 宽度，16px 下仍是清晰剪影。
+
+- 矢量源：[`docs/assets/logo.svg`](docs/assets/logo.svg)（主标）、[`logo-simple.svg`](docs/assets/logo-simple.svg)（小尺寸加粗版）、[`logo-mark.svg`](docs/assets/logo-mark.svg)（透明底单色标）
+- 位图与 favicon：`logo-512/256/128/64.png`、`apple-touch-icon.png`、`favicon.ico`（16/32/64）、`og-image.png`
+- 重新生成：`python tools/make_brand_assets.py`（需本机 Chrome/Edge 做 SVG 栅格化）
+- 自检：`python tools/make_brand_assets.py --check`（校验尺寸、圆角透明、中心笔画像素）
 
 ## 已知限制
 

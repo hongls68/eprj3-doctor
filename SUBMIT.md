@@ -12,14 +12,14 @@
 |---|---|---|
 | 原创开发，赛事期间新立项 | 项目从本次开发起始，全新仓库 | ✅ |
 | 真实接入嘉立创EDA CLI 或 .eprj3 工程数据 | `cli_bridge.py` 完整 CLI 调用链（**已端到端实测跑通**，产物在 `docs/live_export/`）+ `consistency.py` 一致性校验 + 静态工程扫描 | ✅ |
-| 实际可用，可验证应用价值 | 检出工程损坏/BOM缺陷/网表悬空/DRC违规，附修复建议；live 真实导出已检出真实设计问题（2 处 DRC 违规 + 网表不一致） | ✅（81 测试佐证） |
+| 实际可用，可验证应用价值 | 检出工程损坏/BOM缺陷/网表悬空/DRC违规，附修复建议；live 真实导出已检出真实设计问题（2 处 DRC 违规 + 网表不一致） | ✅（93 测试佐证） |
 | GitHub 公开仓库 | https://github.com/hongls68/eprj3-doctor （已建仓+连续 commit 推送） | ✅ |
 | 中文 README | `README.md` | ✅ |
 | 目标验收表 | `验收表.md`（17 项可复现验收，含真实工程解析与 live 真实导出项） | ✅ |
-| 至少 3 个可运行测试案例 | `tests/` 共 89 个案例（远超 3 个）+ GitHub Actions CI 三重门禁自动复跑（ruff/mypy + 跨平台矩阵 + 真实工程断言） | ✅ |
+| 至少 3 个可运行测试案例 | `tests/` 共 93 个案例（远超 3 个）+ GitHub Actions CI 三重门禁自动复跑（ruff/mypy + 跨平台矩阵 + 真实工程断言） | ✅ |
 | 从启动起连续真实的 Commit 记录 | Git 历史：init → core → test → docs → cli-upgrade → real-data → ci/recording | ✅ |
 | 项目演示视频（场景/真实操作/异常处理/完成情况） | `docs/demo-real-terminal.mp4` **高端质感真实终端录屏 + 中文分段标题**（含坏 BOM 异常检出、DeepSeek AI 修复建议、live 真实导出 BOM/网表/DRC 全程）+ `video/eprj3-doctor-demo.mp4` 分镜解说版；`video/录制脚本.md`；`video/视频简介.txt` | ✅ |
-| README 与视频简介保留话题 `#嘉立创EDA AI生态热身赛` | README 第 3 行 + 视频简介 + 本文件 | ✅ |
+| README 与视频简介保留话题 `#嘉立创EDA AI生态热身赛` | README 顶部话题行 + 视频简介 + 本文件 | ✅ |
 | 每人仅报名一次、提交一个项目 | 报名时确认 | ⬜ 需你操作 |
 
 ---
@@ -59,7 +59,7 @@
 1. **`docs/demo-real-terminal.mp4`（推荐主投）**——产品发布片风格演示 + 中文口播配音（1920×1080，约 87 秒，白底品牌蓝 + 固定顶栏/章节胶囊 + 产品窗口嵌入式真实终端 + 底部口播字幕）：Windows 控制台里真实执行
    版本自检 → selftest → 坏 BOM 工程检出（异常处理演示）→ **DeepSeek AI 修复建议**（真实 API 调用）→
    官方教程真实工程 294 器件解析 → EDA 编辑器状态诊断（半离线免登录）→
-   **live 真实导出 BOM/网表/DRC**（真实立创编号 + 真实 DRC 违规检出）→ 全量 89 项测试全过。
+   **live 真实导出 BOM/网表/DRC**（真实立创编号 + 真实 DRC 违规检出）→ 全量测试全过（该终端段录于 89 项阶段，当前仓库为 93 项，见下方说明）。
    8 个快切镜头，配音用 edge-tts 神经网络语音，画面全部来自真实运行、所有数字均来自真实产物。
    渲染方式：`python video/make_launch_video.py`。
    一键复现真实导出：`video/live_demo.bat`。
@@ -69,6 +69,11 @@
 1. 上传到 B站，简介复制 `video/视频简介.txt`，务必保留 `#嘉立创EDA AI生态热身赛`。
 2. 把视频链接填进赛事提交表单。
 
+> **关于视频里的测试数字**：视频中那段终端录屏录制于 89 项测试阶段（画面里能看到 `89 cases`），
+> 仓库当前为 93 项。视频本身与其画面完全自洽；提交表单与 README 一律填当前最新的 93 项。
+> 若希望视频画面也显示 93，需重录终端段：`python video/record_terminal.py`（会占用桌面录屏），
+> 再跑 `python video/make_launch_video.py` 重新合成。
+
 ---
 
 ## 五、最终提交（⬜ 需你操作）
@@ -76,6 +81,9 @@
 - 提交 GitHub 仓库链接
 - 提交演示视频链接
 - 确认 README 话题完整
+- **（可选，30 秒）上传仓库社交预览图**：GitHub 仓库 → Settings → General →
+  拉到 Social preview → Upload an image → 传 `docs/assets/og-image.png`（1280×640，已备好）。
+  这样仓库链接分享到微信/QQ/B站动态时会带品牌卡片，而不是干巴巴一条链接。
 - 报名+提交截止：**2027-02-12**（现在动手时间充裕）
 
 ### 体验门槛（对应官方须知"作品须能按照提交说明进行体验、测试或验证"）
