@@ -1,12 +1,8 @@
 <p align="center">
-  <img src="https://hongls68.github.io/eprj3-doctor/assets/logo-128.png" alt="eprj3-doctor" width="92" height="92">
+  <a href="https://hongls68.github.io/eprj3-doctor/">
+    <img src="https://hongls68.github.io/eprj3-doctor/assets/readme-hero.png" alt="eprj3-doctor — 嘉立创EDA 专业版 .eprj3 工程 · 下单前体检助手：坏 BOM 拦截、位号重复、网表悬空、CLI 真实导出、AI 修复建议" width="100%">
+  </a>
 </p>
-
-<h1 align="center">eprj3-doctor</h1>
-
-<p align="center"><strong>嘉立创EDA 专业版 <code>.eprj3</code> 工程 · 下单前体检助手</strong></p>
-
-<p align="center">坏 BOM 拦截 · 位号重复 · 网表悬空 · CLI 真实导出 · AI 修复建议</p>
 
 <p align="center">
   <a href="https://github.com/hongls68/eprj3-doctor/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/hongls68/eprj3-doctor/actions/workflows/ci.yml/badge.svg"></a>
@@ -48,6 +44,16 @@
 3. **一致性校验（真实接入的核心证据）**：`live` 命令从真实工程导出 BOM/网表/DRC 后，`ConsistencyChecker` 将其与工程目录里的静态导出文件对比——位号集合差异、网络名差异、DRC 违规都会被检出。数据来自真实运行的 EDA 工程，不是预设结果。
 
 > 说明：嘉立创官方 CLI 没有顶层 `export netlist/bom` 命令，网表/BOM/DRC 必须通过 `invoke` 执行扩展 API 完成。本工具按此契约实现，并用严格遵守官方 JSON envelope 的 mock CLI（`tests/mock_lceda_pro.py`）在无 EDA 环境验证完整调用链，确保装上真客户端后可直接工作。
+
+## 架构与数据流
+
+一张图看清"数据从哪来、经过谁、出什么结果"。左侧是主链路，右侧是 `live` 模式额外挂上去的真实 CLI 调用链。
+
+<p align="center">
+  <img src="https://hongls68.github.io/eprj3-doctor/assets/readme-arch.png" alt="eprj3-doctor 架构与数据流：输入真实工程数据 → scanner/schematic_parser/BOM·netlist 解析 → integrity/bom/netlist/schematic/consistency 五类检查器 → 健康分与 text/JSON 报告，可选 ai_explain；右侧为 live 模式 doctor → open → invoke → session close 的真实 CLI 链路" width="100%">
+</p>
+
+四层之间没有反向依赖：解析层只产出结构化数据，检查层只消费数据并产出 `Finding`，输出层只负责渲染。所以加一条检查规则 = 在 `checks/` 下加一个类，不用动扫描器和 CLI。`live` 与静态 `check` 共用同一套检查器，区别只在于多了一份来自真实编辑器的导出数据可比对。
 
 ## 检查项一览
 
@@ -306,7 +312,8 @@ eprj3-doctor/
 │   └── slides/               # 7 张分镜图
 ├── tools/
 │   ├── make_brand_assets.py  # 品牌图标生成器（SVG 源 → PNG/ICO/OG 图，含产物自检）
-│   └── make_badges.py        # README 徽章生成器（自托管 SVG，替代 shields.io）
+│   ├── make_badges.py        # README 徽章生成器（自托管 SVG，替代 shields.io）
+│   └── make_readme_visuals.py # README 配图生成器（Hero 横幅 + 架构数据流图，含尺寸自检）
 ├── .github/
 │   ├── workflows/ci.yml    # GitHub Actions CI（ruff/mypy + ubuntu-24.04/windows × 3.9/3.11/3.13 + 真实工程断言）
 │   ├── ISSUE_TEMPLATE/     # bug_report / feature_request
@@ -314,7 +321,9 @@ eprj3-doctor/
 ├── docs/
 │   ├── index.html             # GitHub Pages 可视化主页（在线站点入口）
 │   ├── assets/                # 品牌图标资产（SVG 源 + 多尺寸 PNG/ICO + OG 预览图）
-│   │   └── badges/            # 自托管 README 徽章（version/python/license/tests/demo）
+│   │   ├── badges/            # 自托管 README 徽章（version/python/license/tests/demo）
+│   │   ├── readme-hero.png    # README 顶部品牌横幅（1280x420）
+│   │   └── readme-arch.png    # README 架构与数据流图
 │   ├── ai_validation.json     # DeepSeek 真实调用验证记录
 │   ├── model_compatibility.json # DeepSeek / 通义千问 / Kimi 三家实测记录
 │   ├── real_project_report.json # 真实工程体检 JSON 样例
@@ -336,6 +345,24 @@ eprj3-doctor/
 - 位图与 favicon：`logo-512/256/128/64.png`、`apple-touch-icon.png`、`favicon.ico`（16/32/64）、`og-image.png`
 - 重新生成：`python tools/make_brand_assets.py`（需本机 Chrome/Edge 做 SVG 栅格化）
 - 自检：`python tools/make_brand_assets.py --check`（校验尺寸、圆角透明、中心笔画像素）
+
+## README 配图（Hero 横幅 + 架构图）
+
+顶部横幅和「架构与数据流」那两张图都是脚本生成的，不是手绘后贴进来的位图——
+改一个数字重跑一次就行，不会出现"图上是 90 个测试、仓库里已经 93 个"这种漂移。
+
+- 生成：`python tools/make_readme_visuals.py`（需本机 Chrome/Edge 做渲染）
+- 自检：`python tools/make_readme_visuals.py --check`（校验尺寸、自适应图不低于最小高度、README 引用未断）
+
+两个实现上的坑，踩过的都写在注释里了：
+
+- `--window-size` 给的是 **CSS 像素**，和 `--force-device-scale-factor` 是相乘关系。
+  两个都按 2 倍给，等于把 2560×840 的版面塞进 1280×420 的视口，成品会被压扁；
+- 架构图不锁死高度，先按超高视口截图，再从下往上找到真实内容底边裁掉多余背景。
+  这样增删一条文案不用重算画布尺寸，也不会悄悄把最后一行裁掉。
+
+横幅里的四个数字（294 / 97 / 93 / 0）集中在 `tools/make_readme_visuals.py` 的 `METRICS` 常量里，
+和 `tools/make_badges.py`、CI 门禁是同一份事实来源。
 
 ## README 徽章（自托管）
 
