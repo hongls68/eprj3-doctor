@@ -339,19 +339,28 @@ eprj3-doctor/
 
 ## README 徽章（自托管）
 
-顶部徽章不用 `img.shields.io`。原因很直接：GitHub 渲染 README 时会把外部图片改写成
-`camo.githubusercontent.com` 代理，而 shields.io / camo / raw.githubusercontent 这条链路
-在不少网络环境下（含评委常见网络）访问不稳定，实测本机 3 次请求就有 2 次直接连接失败，
-结果就是徽章整排显示为空白。
+顶部徽章不用 `img.shields.io`，改成仓库自带的 SVG。
 
-现在徽章是仓库自带的 SVG，由 `tools/make_badges.py` 生成、走 GitHub Pages
-（`hongls68.github.io`，GitHub 自有域名，不做 camo 代理）直出：
+先说清楚一个容易想错的前提：GitHub 渲染 README 时，会把**所有不是 github.com 自己发出的图片**
+改写成 `camo.githubusercontent.com` 代理——实测 `hongls68.github.io` 同样会被代理，
+`github.com/<repo>/raw/<path>` 也会 302 到 `raw.githubusercontent.com`。也就是说，
+README 里不存在"纯 github.com 直出"的图片路径（Actions 状态徽章是 GitHub 自己生成的例外）。
+
+所以自托管解决的不是"绕开代理"，而是**去掉第三方依赖**：
+
+- 不再受 `img.shields.io` 的可用性、限流和排队影响；
+- 图片由本仓库自己控制，改一个字重跑脚本即可，不用求人；
+- 徽章内容（版本号、测试数）和代码同源，不会悄悄过期；
+- CI 有一条门禁盯着，徽章和 README 不会各自漂移。
+
+用法：
 
 - 生成：`python tools/make_badges.py`
-- 自检：`python tools/make_badges.py --check`（校验 SVG 合法性、宽度、与 README 引用是否一一对应）
-- CI 会跑这条自检，徽章和 README 不会各自漂移
+- 自检：`python tools/make_badges.py --check`（校验 SVG 合法性、宽度、残留文件，以及 README 引用与磁盘文件是否一一对应）
 
 版本号、测试数等字面值集中在 `tools/make_badges.py` 顶部常量里，改动后重跑一次即可。
+量宽用 Arial / 微软雅黑，标签段与值段分别留了字体回退余量（1.08 / 1.24），
+实测 Chrome 渲染宽高与 SVG 声明值完全一致、最小内边距 4px，文字不会顶到圆角。
 
 ## 已知限制
 

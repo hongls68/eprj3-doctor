@@ -2,12 +2,14 @@
 """eprj3-doctor README 徽章生成器（自托管，替代 shields.io）。
 
 为什么要有这个脚本
-    README 头部原本用 5 个 img.shields.io 徽章。GitHub 渲染 README 时会把
-    外部图片改写成 camo.githubusercontent.com 代理，实测这条链路很不稳定
-    （本机 3 次请求 2 次直接连接失败），评委所在网络也常常访问不到
-    shields.io / camo / raw.githubusercontent，结果就是徽章整排显示为空白。
-    本脚本把徽章做成仓库内自带的 SVG，走 GitHub Pages（github.io）直出，
-    不经过 camo、不依赖第三方图床，README 头部因此永远不会"空"。
+    README 头部原本用 5 个 img.shields.io 徽章，受第三方图床的可用性与限流影响。
+    本脚本把徽章做成仓库内自带的 SVG，与代码同源：版本号、测试数改一个字重跑即可，
+    不会悄悄过期，也不依赖任何外部图床。
+
+    一个容易想错的前提：GitHub 渲染 README 时会把所有"不是 github.com 自己发出"的图片
+    改写成 camo.githubusercontent.com 代理（实测 hongls68.github.io 同样被代理，
+    /raw/ 路径也会 302 到 raw.githubusercontent）。所以自托管解决的是第三方依赖问题，
+    不是"绕开代理"。
 
 产物（写入 docs/assets/badges/）
     version.svg / python.svg / license.svg / tests.svg / demo.svg
