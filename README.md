@@ -230,7 +230,7 @@ python -m unittest discover -s tests -t . -v
 
 ## 演示视频与证据
 
-- `docs/demo-real-terminal.mp4` — **真实终端录屏 + 高端质感中文分段标题与片头片尾**（1920×1080，约 3 分 32 秒，深炭黑 + 香槟金 + 思源宋体，大留白克制风格）：在 Windows 控制台真实执行 selftest / 坏 BOM 检出 / **DeepSeek AI 修复建议** / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 全量测试（录屏时为 89 项，当前仓库已增至 93 项），所有数字均来自真实产物；渲染方式见 `video/make_premium_video.py`；
+- `docs/demo-real-terminal.mp4` — **产品发布片风格演示（带中文口播配音）**（1920×1080，约 87 秒，白底 + 品牌蓝 + 固定顶栏/章节胶囊 + 产品窗口嵌入式真实终端 + 底部口播字幕）：8 个快切镜头真实展示 selftest / 坏 BOM 异常检出 / **DeepSeek AI 修复建议** / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 测试与开源交付；配音用 edge-tts 神经网络语音，画面全部来自真实运行、无 mock 与预设结果；渲染方式见 `video/make_launch_video.py`；
 - `video/eprj3-doctor-demo.mp4` — 分镜解说版（场景、操作、异常处理、完成情况）；
 - `docs/live_export/` — **`live` 命令从真实 EDA 工程导出的 BOM/网表/DRC 产物**（含真实立创编号与真实 DRC 违规记录）；
 - `docs/real_project_report.json` — 对官方教程真实四层板工程（294 器件）的体检 JSON 输出，可直接核对；
@@ -280,9 +280,10 @@ eprj3-doctor/
 │   ├── eprj3-doctor-demo.mp4 # 早期分镜成片（约50秒）
 │   ├── 录制脚本.md           # 演示视频分镜+口播稿
 │   ├── 视频简介.txt          # 发布文案（含参赛话题）
-│   ├── make_premium_video.py # 高端质感成片渲染脚本（深炭黑+香槟金+思源宋体，产出 docs/demo-real-terminal.mp4）
-│   ├── make_final_video.py   # 早期模板版渲染脚本
+│   ├── make_launch_video.py  # 产品发布片渲染脚本（白底+品牌蓝+口播配音，产出 docs/demo-real-terminal.mp4）
+│   ├── make_premium_video.py # 高端质感版渲染脚本（深炭黑+香槟金+思源宋体）
 │   ├── make_minimal_video.py # 极简/裸奔版渲染脚本
+│   ├── make_final_video.py   # 早期模板版渲染脚本
 │   ├── record_terminal.py    # 真实终端录屏（gdigrab）
 │   ├── demo_session.bat      # 录屏演示命令序列
 │   ├── live_demo.bat         # 登录后一键真实导出演示

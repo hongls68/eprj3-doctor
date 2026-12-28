@@ -9,6 +9,10 @@
 
 ### 新增
 
+- **产品发布片风格演示视频**（`video/make_launch_video.py`）：对齐同赛道高赞作品的视觉语言——
+  白底 + 品牌蓝 + 固定顶栏/章节胶囊 + 产品窗口嵌入式真实终端 + 底部口播字幕，
+  8 个快切镜头、约 87 秒，配 edge-tts 神经网络中文口播（`zh-CN-YunxiNeural`），
+  替换旧版 3 分半静音录屏。同步更新 README / SUBMIT / 投稿文案 / 视频简介。
 - **推理模型自动兼容**：`explain()` 遇到「temperature 不被允许」的 400 时自动去掉该参数重试，
   实测打通 Kimi `kimi-k3`（推理模型，只允许固定 temperature）；新增 1 个回归测试。
 - `ai_explain.build_validation_record()`：`ai --provider all --out` 一键生成符合赛事

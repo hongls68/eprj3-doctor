@@ -52,6 +52,13 @@ video/prem_intro.mp4
 video/prem_outro.mp4
 video/prem_labeled.mp4
 video/prem_concat.txt
+# 产品发布片渲染中间产物
+video/launch_v*.mp3
+video/launch_*.png
+video/launch_*.mp4
+video/launch_*.txt
+video/launch_audio.mp3
+video/launch_pad.mp3
 
 # 编辑器 / 系统
 .vscode/
