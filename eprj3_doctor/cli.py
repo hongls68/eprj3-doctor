@@ -6,6 +6,8 @@
                 （前置检查登录/加载状态，未登录时退出码 3 并给指引）
     loginstate  探测编辑器登录/工程加载状态（live 的前置条件）
     ai          用大模型解读体检报告（可选增强，支持 DeepSeek/通义等）
+    draw        AI 真实画电路：自然语言需求 → 结构化电路 JSON → 本地确定性校验
+                → 写入真实 .eprj3 工程（嘉立创EDA 源数据 API）并做磁盘/网表核对
     probe       探测本机 lceda-pro CLI 是否可用
     selftest    对内置示例工程自检
 
@@ -21,6 +23,7 @@ import contextlib
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 from . import __version__
@@ -76,6 +79,21 @@ def build_parser() -> argparse.ArgumentParser:
     ai.add_argument("--model", help="覆盖默认模型名")
     ai.add_argument("--out", help="把验证结果（JSON，不含 key）写入文件")
     ai.add_argument("--timeout", type=int, default=60)
+
+    draw = sub.add_parser(
+        "draw", help="AI 真实画电路：需求 → 结构化电路 JSON → 本地校验 → 写入 .eprj3 工程")
+    draw.add_argument("request", nargs="?", default="", help="自然语言电路需求")
+    draw.add_argument("--provider", default="deepseek",
+                      help="厂商: deepseek/qwen/kimi/glm/doubao（默认 deepseek）")
+    draw.add_argument("--api-key", help="API key（也可设对应环境变量，如 DEEPSEEK_API_KEY）")
+    draw.add_argument("--model", help="覆盖默认模型名")
+    draw.add_argument("--project", help="生成工程复制到此目录（默认留在 EDA 工程根目录）")
+    draw.add_argument("--name", help="工程名（字母/数字/中划线；默认按 --project 目录名或时间生成）")
+    draw.add_argument("--dry-run", action="store_true", help="只生成并校验 JSON，不写入 EDA")
+    draw.add_argument("--out", help="把验证记录（JSON，不含 key）写入文件")
+    draw.add_argument("--force", action="store_true", help="--project 目录非空时覆盖")
+    draw.add_argument("--timeout", type=int, default=90, help="模型请求超时（秒）")
+    draw.add_argument("--catalog", action="store_true", help="打印已验证的立创器件目录后退出")
 
     sub.add_parser("probe", help="探测本机 lceda-pro CLI 是否可用")
     sub.add_parser("selftest", help="对内置示例工程自检，验证安装是否正确")
@@ -276,6 +294,168 @@ def cmd_ai(args: argparse.Namespace) -> int:
     return 0 if results else 1
 
 
+def _write_json_file(path: str, data: dict) -> None:
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=2)
+
+
+def _check_generated_project(output_dir: Path) -> dict:
+    """对生成的工程跑一次体检，返回 {passed, health_score, errors, warnings}。"""
+    try:
+        report = _run_report(output_dir)
+    except (FileNotFoundError, NotADirectoryError, OSError) as exc:
+        return {"passed": False, "health_score": 0, "errors": [str(exc)], "warnings": []}
+    return {
+        "passed": report.passed,
+        "health_score": report.health_score,
+        "errors": [{"code": f.code, "message": f.message}
+                   for f in report.findings if f.severity.value == "ERROR"],
+        "warnings": [{"code": f.code, "message": f.message}
+                     for f in report.findings if f.severity.value == "WARNING"],
+    }
+
+
+def cmd_draw(args: argparse.Namespace) -> int:
+    from .draw import (
+        DEVICE_CATALOG,
+        DrawError,
+        build_draw_record,
+        catalog_prompt_lines,
+        generate_and_validate,
+        write_to_eda,
+    )
+
+    if args.catalog:
+        print("\n".join(catalog_prompt_lines()))
+        return 0
+
+    if not str(args.request).strip():
+        print("错误：请给出电路需求，例如："
+              "python -m eprj3_doctor draw \"5V 转 3.3V 电源指示灯，限流电阻 1k\" --provider deepseek",
+              file=sys.stderr)
+        return 2
+
+    # 复现命令不含 --api-key，绝不把凭据写进验证记录
+    cmd_parts = ["python -m eprj3_doctor draw", json.dumps(args.request, ensure_ascii=False),
+                 "--provider", args.provider]
+    if args.model:
+        cmd_parts += ["--model", args.model]
+    if args.project:
+        cmd_parts += ["--project", args.project]
+    if args.name:
+        cmd_parts += ["--name", args.name]
+    if args.dry_run:
+        cmd_parts += ["--dry-run"]
+    run_command = " ".join(cmd_parts)
+
+    print(f"[1/3] 调用 {args.provider} 生成结构化电路 JSON ...", file=sys.stderr)
+    try:
+        outcome = generate_and_validate(
+            args.request, provider=args.provider, api_key=args.api_key,
+            model=args.model, timeout=args.timeout)
+    except DrawError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        if args.out:
+            _write_json_file(args.out, build_draw_record(None, run_command, error=str(exc)))
+        return 1
+
+    validation = outcome.validation
+    print(f"      厂商 {outcome.vendor} / 模型 {outcome.model}"
+          f"{'（响应 model=' + outcome.api_model + '）' if outcome.api_model else ''}"
+          f"，耗时 {outcome.elapsed_seconds:.2f}s，"
+          f"tokens {outcome.prompt_tokens}/{outcome.completion_tokens}", file=sys.stderr)
+
+    print("[2/3] 本地确定性校验 ...", file=sys.stderr)
+    if validation.layout is not None:
+        print(f"      通过：{validation.summary['components']} 个器件、"
+              f"{validation.summary['nets']} 个网络、"
+              f"{validation.summary['connected_pins']} 个已连引脚、"
+              f"{validation.summary['wires']} 条引脚引线", file=sys.stderr)
+    else:
+        print(f"      未通过：{len(validation.errors)} 个错误、{len(validation.warnings)} 个警告",
+              file=sys.stderr)
+        for e in validation.errors[:10]:
+            print(f"        - [{e.code}] {e.message}" + (f" @ {e.where}" if e.where else ""),
+                  file=sys.stderr)
+        if args.out:
+            _write_json_file(args.out, build_draw_record(
+                outcome, run_command, dry_run=args.dry_run))
+        return 1
+
+    for w in validation.warnings[:10]:
+        print(f"      ! [{w.code}] {w.message}", file=sys.stderr)
+
+    if args.dry_run:
+        print("[3/3] --dry-run：仅输出校验结果与布局（未写入 EDA）", file=sys.stderr)
+        if validation.circuit is not None:
+            print(json.dumps(validation.circuit, ensure_ascii=False, indent=2))
+        if args.out:
+            _write_json_file(args.out, build_draw_record(
+                outcome, run_command, dry_run=True))
+        return 0
+
+    status = LCedaBridge.detect()
+    if not status.available:
+        print(f"错误：未检测到 lceda-pro CLI。{status.note}", file=sys.stderr)
+        if args.out:
+            _write_json_file(args.out, build_draw_record(
+                outcome, run_command, error="lceda-pro CLI 不可用"))
+        return 2
+
+    # 工程名：显式 --name > --project 目录名 > 按时间生成；只允许字母/数字/中划线
+    raw_name = args.name or (
+        Path(args.project).expanduser().name if args.project else
+        "ai-draw-" + time.strftime("%Y%m%d-%H%M%S"))
+    name = "".join(ch if (ch.isascii() and (ch.isalnum() or ch == "-")) else "-" for ch in raw_name)
+    name = name.strip("-") or ("ai-draw-" + time.strftime("%Y%m%d-%H%M%S"))
+
+    print(f"[3/3] 写入嘉立创EDA：新建工程 {name} → 源数据写入 → 等落盘 → 网表核对 ...",
+          file=sys.stderr)
+    try:
+        bridge = LCedaBridge()
+        eda = write_to_eda(
+            name, validation.layout, description=args.request[:180],
+            target_dir=args.project, force=args.force,
+            bridge=bridge, log=lambda m: print(f"      {m}", file=sys.stderr))
+    except DrawError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        if args.out:
+            _write_json_file(args.out, build_draw_record(
+                outcome, run_command, error=str(exc)))
+        return 1
+
+    for err in eda.get("errors", []):
+        print(f"      错误：{err}", file=sys.stderr)
+
+    check: dict | None = None
+    out_dir = eda.get("output_dir")
+    if out_dir and Path(out_dir).is_dir():
+        check = _check_generated_project(Path(out_dir))
+        print(f"      eprj3-doctor check: passed={check['passed']}, "
+              f"health={check['health_score']}/100, errors={len(check['errors'])}, "
+              f"warnings={len(check['warnings'])}", file=sys.stderr)
+
+    disk = (eda.get("steps") or {}).get("disk") or {}
+    net = (eda.get("steps") or {}).get("netlist") or {}
+    print(f"      工程目录: {out_dir}")
+    print(f"      落盘: 器件 {disk.get('components')} 个 {disk.get('designators')}，"
+          f"导线 {disk.get('wires')} 条，网络标签 {disk.get('net_attrs')} 个 {disk.get('nets')}")
+    print(f"      网表核对: checked={net.get('checked')}，"
+          f"不一致引脚 {len(net.get('mismatches') or [])} 个")
+
+    if args.out:
+        _write_json_file(args.out, build_draw_record(
+            outcome, run_command, eda=eda, check=check))
+        print(f"验证记录已写入: {args.out}", file=sys.stderr)
+
+    ok = bool(eda.get("ok") and (check is None or check.get("passed")))
+    print(f"结论: {'通过' if ok else '未通过'}"
+          f"（AI 生成的原理图仍需在嘉立创EDA中人工核对网表后再下单）",
+          file=sys.stderr)
+    return 0 if ok else 1
+
+
 def cmd_probe(_args: argparse.Namespace) -> int:
     status = LCedaBridge.detect()
     print(f"CLI available : {status.available}")
@@ -340,6 +520,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_loginstate(args)
     if args.command == "ai":
         return cmd_ai(args)
+    if args.command == "draw":
+        return cmd_draw(args)
     if args.command == "probe":
         return cmd_probe(args)
     if args.command == "selftest":

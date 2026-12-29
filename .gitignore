@@ -85,3 +85,9 @@ coverage.json
 video/terminal_93_raw.mp4
 flag_93.done
 video/launch_v*.mp3.key
+
+# pro-v2 视频工程的中间渲染产物（帧序列/音轨/临时片，成片在 docs/ 与 video/）
+video/pro-v2/clips/
+video/pro-v2/output/
+video/pro-v2/assets/audio/
+video/pro-v2/assets/voice/

@@ -242,6 +242,216 @@ await __EDA__.dmt_EditorControl.waitForDocumentReady(tabId || pcbUuid, 120000);
 return { opened: tabId || pcbUuid };
 """
 
+# ---------------------------------------------------------------------------
+# draw 写入链路模板（2026-12 真机 LCEDA Pro 4.1.128 逐项验证）
+#
+# 官方推荐的 CLI 写入路径是源数据 API（sch_Source*，不依赖画布打开）；
+# 画布 API（sch_Primitive*）文档标注 notRecommendedFor cli。
+# 真机实测踩过的坑，这里全部兜住：
+#   - 裸会话 createProject 需给足 invoke 预算（--timeout 300000）；
+#   - 新建工程已自带 Board1/Schematic1/P1，不要调 createSchematic（会多出游离图页）；
+#   - add 落盘的器件属性为 null，必须 update(properties=清洗后的 otherProperty)，
+#     否则 check 报 SCH_MISSING_LCSC；properties 是整表覆盖，保留键出现即
+#     PARAM_INVALID（清洗规则见 draw.clean_properties）；
+#   - 源数据导线不吸附，端点必须与引脚连接点坐标完全一致；
+#     wire.add 传 net 会自动生成 NET 标签并合并同名网络（真机实测）；
+#   - 写完必须 waitForPersistReady，否则数据只在 .tmp 文件里、正式 .esch2 不完整。
+# ---------------------------------------------------------------------------
+
+# 工程根目录（默认工程存放路径）
+_JS_DRAW_PATHS = _JS_ROOT + """\
+// eprj3-draw-paths: 取本机工程根目录列表
+let projects = [];
+try { projects = await __EDA__.sys_FileSystem.getProjectsPaths(); } catch (e) {}
+return { projects: Array.isArray(projects) ? projects : [] };
+"""
+
+# 新建工程（裸会话；工程名只允许 a-zA-Z0-9-，friendlyName 同值）
+_JS_DRAW_CREATE = _JS_ROOT + """\
+// eprj3-draw-create: 新建 eprj3 工程
+const name = @@NAME@@;
+const desc = @@DESC@@;
+let created = null, error = null;
+try {
+  created = await __EDA__.dmt_Project.createProject(name, name, undefined, undefined,
+    desc, undefined, 'eprj3');
+} catch (e) {
+  error = String(e && e.message || e);
+}
+let projects = [];
+try { projects = await __EDA__.sys_FileSystem.getProjectsPaths(); } catch (e) {}
+return { created: error === null, uuid: (created || null), error: error,
+         projects: Array.isArray(projects) ? projects : [] };
+"""
+
+# 当前工程信息：uuid + 原理图名 + 页名（BOM/网表写入需要三段寻址）
+# 2026-12 真机实测：新建工程刚打开时 getSchematicInfo(uuid).page 恒为 []（工程树异步），
+# 必须改用 dmt_Schematic.getAllSchematicPagesInfo() / getAllSchematicsInfo() 取快照；
+# 两者都拿不到页名时，才尝试直接 openDocument 打开首个图页后再读一次。
+_JS_DRAW_INFO = _JS_ROOT + """\
+// eprj3-draw-info: 等待工程就绪并返回 uuid / schematicName / pageName / pageUuid
+const out = { ready: null, uuid: null, friendlyName: null,
+              schematicName: null, pageName: null, pageUuid: null, complete: false };
+try { await __EDA__.dmt_Project.waitForReady(); } catch (e) {}
+try { out.ready = await __EDA__.dmt_Project.getReadyState(); } catch (e) {}
+async function scan() {
+  let pages = [];
+  try { pages = await __EDA__.dmt_Schematic.getAllSchematicPagesInfo() || []; } catch (e) {}
+  if (Array.isArray(pages) && pages.length) {
+    out.pageName = pages[0].name || pages[0].title || null;
+    out.pageUuid = pages[0].uuid || null;
+    out.schematicName = pages[0].parentSchematicName || out.schematicName;
+  }
+  let schs = [];
+  try { schs = await __EDA__.dmt_Schematic.getAllSchematicsInfo() || []; } catch (e) {}
+  if (Array.isArray(schs) && schs.length) {
+    out.schematicName = out.schematicName || schs[0].name || null;
+    if (!out.pageName && schs[0].page && schs[0].page.length) {
+      out.pageName = schs[0].page[0].name || schs[0].page[0].title || null;
+      out.pageUuid = out.pageUuid || schs[0].page[0].uuid || null;
+    }
+  }
+}
+try {
+  const p = await __EDA__.dmt_Project.getCurrentProjectInfo();
+  if (p && p.uuid) {
+    out.uuid = p.uuid;
+    out.friendlyName = p.friendlyName || null;
+    for (const item of (p.data || [])) {
+      if (!item || item.itemType !== 'Board' || !item.schematic) continue;
+      out.schematicName = item.schematic.name || null;
+      break;
+    }
+    await scan();
+    if (!out.pageName && out.schematicName) {
+      // 兜底：工程树快照可能滞后，再等一次就绪后重读
+      try { await __EDA__.dmt_Project.waitForReady(); } catch (e) {}
+      await scan();
+    }
+  }
+} catch (e) {}
+out.complete = !!(out.uuid && out.schematicName && out.pageName);
+return out;
+"""
+
+# 解析立创器件：getByLcscIds（器件元数据 + otherProperty）+ lib_Symbol.getGeometry（引脚几何）
+_JS_DRAW_DEVICES = _JS_ROOT + """\
+// eprj3-draw-devices: 按立创编号解析器件与引脚几何
+const ids = @@LCSCS@@;
+const devices = {}, geometry = {};
+for (const id of ids) {
+  try {
+    const d = await __EDA__.lib_Device.getByLcscIds(id);
+    if (!d) { devices[id] = { found: false }; continue; }
+    devices[id] = {
+      found: true, name: d.name, uuid: d.uuid, libraryUuid: d.libraryUuid,
+      symbol: d.symbol || null, footprintName: d.footprintName || null,
+      otherProperty: d.otherProperty || {}
+    };
+    if (d.symbol) {
+      try {
+        const g = await __EDA__.lib_Symbol.getGeometry(d.symbol.uuid, d.symbol.libraryUuid);
+        geometry[id] = {
+          pins: ((g && g.pins) || []).map(function (p) {
+            return { n: String(p.pinNumber), nm: String(p.pinName || ''),
+                     x: p.x, y: p.y, side: p.side || '' };
+          }),
+          bodyBBox: (g && g.bodyBBox) || null,
+          fullBBox: (g && g.fullBBox) || null
+        };
+      } catch (e) { geometry[id] = { error: String(e && e.message || e) }; }
+    }
+  } catch (e) {
+    devices[id] = { found: false, error: String(e && e.message || e) };
+  }
+}
+return { devices: devices, geometry: geometry };
+"""
+
+# 源数据写入：逐个器件 add → update(properties 补齐) → 导线 wire.add(line, net)
+# → waitForPersistReady。返回逐步结果与错误列表（业务 ok 以 errors 为空为准）。
+_JS_DRAW_WRITE = _JS_ROOT + """\
+// eprj3-draw-write: 源数据写入器件/属性/导线并等待落盘
+const P = @@PAYLOAD@@;
+const base = { projectId: P.projectId, schematicName: P.schematicName, pageName: P.pageName };
+const steps = { components: [], wires: [], persist: null };
+const errors = [];
+
+function errOf(r) {
+  if (!r) return 'empty result';
+  if (r.error) return JSON.stringify(r.error);
+  return JSON.stringify(r).slice(0, 300);
+}
+
+let compFailed = false;
+for (const c of P.components) {
+  let addRes;
+  try {
+    addRes = await __EDA__.sch_SourcePrimitiveComponent.add(Object.assign({}, base, {
+      libraryUuid: c.libraryUuid, name: c.name, x: c.x, y: c.y,
+      designator: c.designator, rotation: c.rotation, mirror: false
+    }));
+  } catch (e) { addRes = { ok: false, error: { code: 'THROWN', message: String(e && e.message || e) } }; }
+  if (!addRes || addRes.ok !== true || !addRes.value || !addRes.value.primitiveId) {
+    errors.push('add ' + c.designator + ': ' + errOf(addRes));
+    compFailed = true;
+    steps.components.push({ designator: c.designator, added: false, error: (addRes && addRes.error) || null });
+    continue;
+  }
+  const pid = addRes.value.primitiveId;
+  let updRes;
+  try {
+    updRes = await __EDA__.sch_SourcePrimitiveComponent.update(Object.assign({}, base, {
+      primitiveId: pid, properties: c.properties
+    }));
+  } catch (e) { updRes = { ok: false, error: { code: 'THROWN', message: String(e && e.message || e) } }; }
+  if (!updRes || updRes.ok !== true) {
+    errors.push('update ' + c.designator + ': ' + errOf(updRes));
+    compFailed = true;
+  }
+  steps.components.push({
+    designator: c.designator, primitiveId: pid, added: true,
+    updated: !!(updRes && updRes.ok === true), error: (updRes && updRes.error) || null
+  });
+}
+
+if (!compFailed) {
+  for (const w of P.wires) {
+    let wRes;
+    try {
+      wRes = await __EDA__.sch_SourcePrimitiveWire.add(Object.assign({}, base, {
+        line: w.line, net: w.net
+      }));
+    } catch (e) { wRes = { ok: false, error: { code: 'THROWN', message: String(e && e.message || e) } }; }
+    if (!wRes || wRes.ok !== true) {
+      errors.push('wire ' + w.net + ' ' + JSON.stringify(w.line) + ': ' + errOf(wRes));
+      steps.wires.push({ net: w.net, ok: false, error: (wRes && wRes.error) || null });
+      continue;
+    }
+    steps.wires.push({
+      net: w.net, ok: true,
+      primitiveId: (wRes.value && wRes.value.primitiveId) || null,
+      returnedNet: (wRes.value && wRes.value.net) || null
+    });
+  }
+} else {
+  errors.push('器件写入失败，已跳过导线写入（避免导线端点悬空）');
+}
+
+try {
+  const pr = await __EDA__.sch_SourceDocument.waitForPersistReady({
+    projectId: P.projectId, timeoutMs: P.persistTimeoutMs || 60000
+  });
+  steps.persist = (pr && pr.ok === true) ? pr.value : { ok: false, error: (pr && pr.error) || null };
+  if (!pr || pr.ok !== true) errors.push('persist: ' + errOf(pr));
+} catch (e) {
+  steps.persist = { ok: false, error: String(e && e.message || e) };
+  errors.push('persist thrown: ' + String(e && e.message || e));
+}
+
+return { ok: errors.length === 0, errors: errors, steps: steps, persist: steps.persist };
+"""
+
 
 class LCedaBridge:
     """封装 lceda-pro CLI 的会话与 invoke 调用。
@@ -659,6 +869,81 @@ class LCedaBridge:
             result["pcb_drc_path"] = str(pcb_drc_path)
             result["pcb_drc"] = pcb_drc
         return result
+
+    # ---------- 高层：draw 写入链路（新建工程 → 源数据写入 → 落盘） ----------
+    def projects_paths(self, session_id: str) -> list[str]:
+        """取本机工程根目录列表（真机返回 e.g. [.../Documents/LCEDA-Pro/projects]）。"""
+        result = self.invoke_file(session_id, _JS_DRAW_PATHS, timeout_ms=30000)
+        if not result.business_ok:
+            raise CLIError(f"取工程目录失败: {result.error or result.raw}")
+        value = result.value or {}
+        paths = value.get("projects") if isinstance(value, dict) else None
+        return [str(p) for p in paths] if isinstance(paths, list) else []
+
+    def create_draw_project(self, name: str, description: str = "") -> str:
+        """在裸会话里新建 eprj3 工程，返回工程目录（绝对路径，正斜杠无关）。
+
+        createProject 是重活（要初始化磁盘工程文件），invoke 预算给 300s；
+        工程名只允许字母/数字/中划线（官方文档），调用方保证 name 合法。
+        """
+        code = _JS_DRAW_CREATE.replace("@@NAME@@", json.dumps(name)).replace(
+            "@@DESC@@", json.dumps(description, ensure_ascii=False))
+        with self.session(None, headless=True) as sid:
+            result = self.invoke_file(sid, code, timeout_ms=300000)
+            if not result.business_ok:
+                raise CLIError(f"新建工程失败: {result.error or result.raw}")
+            value = result.value or {}
+            if not value.get("created"):
+                raise CLIError(f"新建工程失败: {value.get('error', value)}")
+            roots = value.get("projects") or []
+            for root in roots:
+                candidate = Path(str(root)) / name
+                if (candidate / f"{name}.eprj3").is_file():
+                    return str(candidate)
+        # 兜底：按官方默认路径找
+        default = Path.home() / "Documents" / "LCEDA-Pro" / "projects" / name
+        if (default / f"{name}.eprj3").is_file():
+            return str(default)
+        raise CLIError(f"工程已创建但找不到目录: {name}（工程根目录: {roots}）")
+
+    def project_info(self, session_id: str) -> dict[str, Any]:
+        """当前工程 uuid + 原理图名 + 页名（源数据写入的三段寻址）。"""
+        result = self.invoke_file(session_id, _JS_DRAW_INFO, timeout_ms=60000)
+        if not result.business_ok:
+            raise CLIError(f"读取工程信息失败: {result.error or result.raw}")
+        value = result.value
+        return value if isinstance(value, dict) else {}
+
+    def fetch_devices(self, session_id: str, lcscs: list[str]) -> dict[str, Any]:
+        """按立创编号批量解析器件元数据与引脚几何（真机实时库）。"""
+        code = _JS_DRAW_DEVICES.replace("@@LCSCS@@", json.dumps(list(lcscs)))
+        result = self.invoke_file(session_id, code, timeout_ms=180000)
+        if not result.business_ok:
+            raise CLIError(f"解析立创器件失败: {result.error or result.raw}")
+        value = result.value
+        return value if isinstance(value, dict) else {}
+
+    def write_schematic(self, session_id: str, project_id: str, schematic_name: str,
+                        page_name: str, components: list[dict[str, Any]],
+                        wires: list[dict[str, Any]],
+                        persist_timeout_ms: int = 60000) -> dict[str, Any]:
+        """源数据写入器件（add+update 属性）与导线（wire.add 带 net），并等待落盘。
+
+        返回 {ok, errors, steps, persist}；业务失败以 errors 为准（ok 仅代表 JS 跑完）。
+        """
+        payload = {
+            "projectId": project_id, "schematicName": schematic_name,
+            "pageName": page_name, "components": components, "wires": wires,
+            "persistTimeoutMs": persist_timeout_ms,
+        }
+        code = _JS_DRAW_WRITE.replace("@@PAYLOAD@@", json.dumps(payload, ensure_ascii=False))
+        result = self.invoke_file(session_id, code, timeout_ms=300000)
+        if not result.business_ok:
+            raise CLIError(f"写入原理图失败: {result.error or result.raw}")
+        value = result.value
+        if not isinstance(value, dict):
+            raise CLIError(f"写入原理图 value 非对象: {value}")
+        return value
 
 
 def probe_help(name: str = "lceda-pro", timeout: int = 20) -> tuple[bool, str]:

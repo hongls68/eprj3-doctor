@@ -1,0 +1,644 @@
+{
+  "generated_at": "2026-12-28T22:25:59",
+  "run_command": "python -m eprj3_doctor draw \"5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）\" --provider deepseek --project docs/ai_draw_sample",
+  "mode": "eda",
+  "verification_note": "按赛事官方「模型接入与兼容性」要求记录：同一作品版本、同一句自然语言需求，模型只负责生成结构化电路 JSON；能否写入由本地确定性校验器（立创编号白名单、位号唯一、旋转引脚坐标、越界/重叠/短路检查）与嘉立创EDA专业版 4.1.128 源数据 API 的真实落盘、网表导出结果共同判定。失败样例照实记录，不伪造通过；AI 生成的原理图仍需人工核对网表。",
+  "passed": true,
+  "requirement": "5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）",
+  "provider": "deepseek",
+  "vendor": "DeepSeek",
+  "model": "deepseek-chat",
+  "api_model": "deepseek-flash",
+  "results": [
+    {
+      "provider": "deepseek",
+      "vendor": "DeepSeek",
+      "model": "deepseek-chat",
+      "api_model": "deepseek-flash",
+      "model_version": "deepseek-flash（DeepSeek 官方 API；请求模型别名 deepseek-chat，取响应 model 字段）",
+      "test_sample": "5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）",
+      "expected_result": "输出合法结构化电路 JSON（components + nets），通过本地确定性校验：立创编号在实测目录内、位号唯一、旋转后引脚坐标对齐、无越界/重叠/短路；写入后磁盘 .esch2 位号/导线/网络标签计数与设计一致，导出 .enet 网表逐引脚一致，eprj3_doctor check 无 ERROR",
+      "actual_result": {
+        "valid_json": true,
+        "validation_passed": true,
+        "errors": [],
+        "warnings": [],
+        "summary": {
+          "components": 4,
+          "nets": 3,
+          "connected_pins": 8,
+          "wires": 8,
+          "errors": 0,
+          "warnings": 0
+        },
+        "eda": {
+          "ok": true,
+          "errors": [],
+          "project_name": "ai-draw-sample",
+          "output_dir": "docs\\ai_draw_sample",
+          "disk": {
+            "components": 4,
+            "designators": [
+              "C1",
+              "D1",
+              "J1",
+              "R1"
+            ],
+            "wires": 8,
+            "nets": [
+              "GND",
+              "LED_A",
+              "VCC"
+            ],
+            "net_attrs": 8,
+            "tmp_files": [],
+            "size": 229215
+          },
+          "netlist": {
+            "checked": true,
+            "attempts": 1,
+            "mismatch_count": 0,
+            "mismatches": [],
+            "error": null
+          },
+          "write_errors": []
+        },
+        "check": {
+          "passed": true,
+          "health_score": 97,
+          "errors": [],
+          "warnings": []
+        }
+      },
+      "elapsed_seconds": 1.14,
+      "prompt_tokens": 2199,
+      "completion_tokens": 180,
+      "run_command": "python -m eprj3_doctor draw \"5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）\" --provider deepseek --project docs/ai_draw_sample",
+      "passed": true
+    }
+  ],
+  "circuit": {
+    "components": [
+      {
+        "lcsc": "C2908600",
+        "designator": "J1",
+        "x": 200,
+        "y": 420,
+        "rotation": 0
+      },
+      {
+        "lcsc": "C21190",
+        "designator": "R1",
+        "x": 400,
+        "y": 420,
+        "rotation": 0
+      },
+      {
+        "lcsc": "C2286",
+        "designator": "D1",
+        "x": 600,
+        "y": 420,
+        "rotation": 0
+      },
+      {
+        "lcsc": "C14663",
+        "designator": "C1",
+        "x": 400,
+        "y": 260,
+        "rotation": 0
+      }
+    ],
+    "nets": [
+      {
+        "name": "VCC",
+        "pins": [
+          "J1.1",
+          "R1.1",
+          "C1.1"
+        ]
+      },
+      {
+        "name": "LED_A",
+        "pins": [
+          "R1.2",
+          "D1.1"
+        ]
+      },
+      {
+        "name": "GND",
+        "pins": [
+          "J1.2",
+          "D1.2",
+          "C1.2"
+        ]
+      }
+    ]
+  },
+  "layout": {
+    "components": [
+      {
+        "designator": "J1",
+        "lcsc": "C2908600",
+        "name": "XH-2A",
+        "role": "连接器 XH2A 2P 2.5mm 直插",
+        "x": 200,
+        "y": 420,
+        "rotation": 0,
+        "bbox": [
+          180,
+          405,
+          210,
+          435
+        ],
+        "pins": [
+          {
+            "ref": "J1.1",
+            "designator": "J1",
+            "number": "1",
+            "name": "1",
+            "x": 180,
+            "y": 425,
+            "side": "left",
+            "net": "VCC"
+          },
+          {
+            "ref": "J1.2",
+            "designator": "J1",
+            "number": "2",
+            "name": "2",
+            "x": 180,
+            "y": 415,
+            "side": "left",
+            "net": "GND"
+          }
+        ]
+      },
+      {
+        "designator": "R1",
+        "lcsc": "C21190",
+        "name": "0603WAF1001T5E",
+        "role": "电阻 1kΩ ±1% 0603 100mW",
+        "x": 400,
+        "y": 420,
+        "rotation": 0,
+        "bbox": [
+          380,
+          416,
+          420,
+          424
+        ],
+        "pins": [
+          {
+            "ref": "R1.2",
+            "designator": "R1",
+            "number": "2",
+            "name": "2",
+            "x": 420,
+            "y": 420,
+            "side": "right",
+            "net": "LED_A"
+          },
+          {
+            "ref": "R1.1",
+            "designator": "R1",
+            "number": "1",
+            "name": "1",
+            "x": 380,
+            "y": 420,
+            "side": "left",
+            "net": "VCC"
+          }
+        ]
+      },
+      {
+        "designator": "D1",
+        "lcsc": "C2286",
+        "name": "KT-0603R",
+        "role": "LED 红色 0603 高亮",
+        "x": 600,
+        "y": 420,
+        "rotation": 0,
+        "bbox": [
+          580,
+          402.5,
+          620,
+          428.5
+        ],
+        "pins": [
+          {
+            "ref": "D1.2",
+            "designator": "D1",
+            "number": "2",
+            "name": "K",
+            "x": 580,
+            "y": 420,
+            "side": "left",
+            "net": "GND"
+          },
+          {
+            "ref": "D1.1",
+            "designator": "D1",
+            "number": "1",
+            "name": "A",
+            "x": 620,
+            "y": 420,
+            "side": "right",
+            "net": "LED_A"
+          }
+        ]
+      },
+      {
+        "designator": "C1",
+        "lcsc": "C14663",
+        "name": "CC0603KRX7R9BB104",
+        "role": "电容 100nF ±10% 50V X7R 0603",
+        "x": 400,
+        "y": 260,
+        "rotation": 0,
+        "bbox": [
+          380,
+          251.5,
+          420,
+          268.5
+        ],
+        "pins": [
+          {
+            "ref": "C1.1",
+            "designator": "C1",
+            "number": "1",
+            "name": "1",
+            "x": 380,
+            "y": 260,
+            "side": "left",
+            "net": "VCC"
+          },
+          {
+            "ref": "C1.2",
+            "designator": "C1",
+            "number": "2",
+            "name": "2",
+            "x": 420,
+            "y": 260,
+            "side": "right",
+            "net": "GND"
+          }
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "net": "VCC",
+        "designator": "J1",
+        "pin": "1",
+        "start": [
+          180,
+          425
+        ],
+        "end": [
+          150,
+          425
+        ],
+        "line": [
+          180,
+          425,
+          150,
+          425
+        ]
+      },
+      {
+        "net": "GND",
+        "designator": "J1",
+        "pin": "2",
+        "start": [
+          180,
+          415
+        ],
+        "end": [
+          150,
+          415
+        ],
+        "line": [
+          180,
+          415,
+          150,
+          415
+        ]
+      },
+      {
+        "net": "LED_A",
+        "designator": "R1",
+        "pin": "2",
+        "start": [
+          420,
+          420
+        ],
+        "end": [
+          450,
+          420
+        ],
+        "line": [
+          420,
+          420,
+          450,
+          420
+        ]
+      },
+      {
+        "net": "VCC",
+        "designator": "R1",
+        "pin": "1",
+        "start": [
+          380,
+          420
+        ],
+        "end": [
+          350,
+          420
+        ],
+        "line": [
+          380,
+          420,
+          350,
+          420
+        ]
+      },
+      {
+        "net": "GND",
+        "designator": "D1",
+        "pin": "2",
+        "start": [
+          580,
+          420
+        ],
+        "end": [
+          550,
+          420
+        ],
+        "line": [
+          580,
+          420,
+          550,
+          420
+        ]
+      },
+      {
+        "net": "LED_A",
+        "designator": "D1",
+        "pin": "1",
+        "start": [
+          620,
+          420
+        ],
+        "end": [
+          650,
+          420
+        ],
+        "line": [
+          620,
+          420,
+          650,
+          420
+        ]
+      },
+      {
+        "net": "VCC",
+        "designator": "C1",
+        "pin": "1",
+        "start": [
+          380,
+          260
+        ],
+        "end": [
+          350,
+          260
+        ],
+        "line": [
+          380,
+          260,
+          350,
+          260
+        ]
+      },
+      {
+        "net": "GND",
+        "designator": "C1",
+        "pin": "2",
+        "start": [
+          420,
+          260
+        ],
+        "end": [
+          450,
+          260
+        ],
+        "line": [
+          420,
+          260,
+          450,
+          260
+        ]
+      }
+    ],
+    "pin_nets": {
+      "J1.1": "VCC",
+      "R1.1": "VCC",
+      "C1.1": "VCC",
+      "R1.2": "LED_A",
+      "D1.1": "LED_A",
+      "J1.2": "GND",
+      "D1.2": "GND",
+      "C1.2": "GND"
+    }
+  },
+  "eda": {
+    "ok": true,
+    "errors": [],
+    "steps": {
+      "project_info": {
+        "ready": "ready",
+        "uuid": "e0fba1e12dc36a1201814dcf07d831a16c0180fa221b43741edde18b795aeac0",
+        "friendlyName": "ai-draw-sample",
+        "schematicName": "Schematic1",
+        "pageName": "P1",
+        "pageUuid": "6036f618368808ef",
+        "complete": true
+      },
+      "devices": {
+        "C14663": {
+          "found": true,
+          "name": "CC0603KRX7R9BB104",
+          "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+          "error": null
+        },
+        "C21190": {
+          "found": true,
+          "name": "0603WAF1001T5E",
+          "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+          "error": null
+        },
+        "C2286": {
+          "found": true,
+          "name": "KT-0603R",
+          "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+          "error": null
+        },
+        "C2908600": {
+          "found": true,
+          "name": "XH-2A",
+          "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+          "error": null
+        }
+      },
+      "geometry_checked": [
+        "C14663",
+        "C21190",
+        "C2286",
+        "C2908600"
+      ],
+      "geometry_mismatches": [],
+      "write": {
+        "ok": true,
+        "errors": [],
+        "steps": {
+          "components": [
+            {
+              "designator": "J1",
+              "primitiveId": "f18209b90dec0b0f",
+              "added": true,
+              "updated": true,
+              "error": null
+            },
+            {
+              "designator": "R1",
+              "primitiveId": "20ef97a1b2cdd30d",
+              "added": true,
+              "updated": true,
+              "error": null
+            },
+            {
+              "designator": "D1",
+              "primitiveId": "63e2ba407f938d22",
+              "added": true,
+              "updated": true,
+              "error": null
+            },
+            {
+              "designator": "C1",
+              "primitiveId": "ebdf1bd4dc78e849",
+              "added": true,
+              "updated": true,
+              "error": null
+            }
+          ],
+          "wires": [
+            {
+              "net": "VCC",
+              "ok": true,
+              "primitiveId": "316b9af2506a4c40",
+              "returnedNet": "VCC"
+            },
+            {
+              "net": "GND",
+              "ok": true,
+              "primitiveId": "7ec63223254ebdcb",
+              "returnedNet": "GND"
+            },
+            {
+              "net": "LED_A",
+              "ok": true,
+              "primitiveId": "ef4b1f0276eb0fc3",
+              "returnedNet": "LED_A"
+            },
+            {
+              "net": "VCC",
+              "ok": true,
+              "primitiveId": "b16354c21325a0c3",
+              "returnedNet": "VCC"
+            },
+            {
+              "net": "GND",
+              "ok": true,
+              "primitiveId": "88fb378213fde4e6",
+              "returnedNet": "GND"
+            },
+            {
+              "net": "LED_A",
+              "ok": true,
+              "primitiveId": "d79aa3231b36ae41",
+              "returnedNet": "LED_A"
+            },
+            {
+              "net": "VCC",
+              "ok": true,
+              "primitiveId": "04fb22da89fd201b",
+              "returnedNet": "VCC"
+            },
+            {
+              "net": "GND",
+              "ok": true,
+              "primitiveId": "2bd5bf1972fe748d",
+              "returnedNet": "GND"
+            }
+          ],
+          "persist": {
+            "waitedMs": 1057,
+            "pendingDocs": []
+          }
+        },
+        "persist": {
+          "waitedMs": 1057,
+          "pendingDocs": []
+        }
+      },
+      "disk": {
+        "files": [
+          {
+            "path": "sch/Schematic1/P1.esch2",
+            "size": 229215
+          }
+        ],
+        "components": 4,
+        "designators": [
+          "C1",
+          "D1",
+          "J1",
+          "R1"
+        ],
+        "wires": 8,
+        "nets": [
+          "GND",
+          "LED_A",
+          "VCC"
+        ],
+        "net_attrs": 8,
+        "tmp_files": [],
+        "size": 229215
+      },
+      "netlist": {
+        "checked": true,
+        "attempts": 1,
+        "pin_nets": {
+          "J1.1": "VCC",
+          "J1.2": "GND",
+          "R1.1": "VCC",
+          "R1.2": "LED_A",
+          "D1.1": "LED_A",
+          "D1.2": "GND",
+          "C1.1": "VCC",
+          "C1.2": "GND"
+        },
+        "mismatches": []
+      }
+    },
+    "project_name": "ai-draw-sample",
+    "eda_project_dir": "C:\\Users\\27404\\Documents\\LCEDA-Pro\\projects\\ai-draw-sample",
+    "eprj3_path": "docs\\ai_draw_sample\\ai-draw-sample.eprj3",
+    "output_dir": "docs\\ai_draw_sample"
+  },
+  "check": {
+    "passed": true,
+    "health_score": 97,
+    "errors": [],
+    "warnings": []
+  }
+}
