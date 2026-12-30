@@ -5,7 +5,7 @@ import os
 import unittest
 from unittest import mock
 
-from eprj3_doctor import webui
+from eprj3_doctor import draw, webui
 
 
 class WebUiTests(unittest.TestCase):
@@ -23,6 +23,23 @@ class WebUiTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"DEEPSEEK_API_KEY": "sk-test"}, clear=False):
             ready = {p["id"]: p["ready"] for p in webui.provider_list()}
         self.assertTrue(ready["deepseek"])
+        # 用户在页面「模型设置」里填的 api_key / model 必须原样透传给真实生成函数
+        val = draw.DrawValidation(
+            passed=True, errors=[], warnings=[], circuit={}, layout=None, summary={},
+        )
+        out = draw.DrawOutcome(
+            requirement="5V LED", provider="kimi", vendor="Kimi", model="kimi-k3",
+            api_model="kimi-k3", content="{}", validation=val, elapsed_seconds=0.1,
+            prompt_tokens=10, completion_tokens=5,
+        )
+        with mock.patch.object(webui.draw, "generate_and_validate", return_value=out) as gen:
+            r = webui.handle_api("/api/draw", {
+                "request": "5V LED", "provider": "kimi",
+                "api_key": "sk-user-key", "model": "kimi-k3",
+            })
+        self.assertTrue(r["ok"])
+        self.assertEqual(gen.call_args.kwargs["api_key"], "sk-user-key")
+        self.assertEqual(gen.call_args.kwargs["model"], "kimi-k3")
 
     def test_unknown_provider_and_path_rejected(self) -> None:
         bad = webui.handle_api("/api/draw", {"request": "x", "provider": "nope"})
@@ -43,7 +60,11 @@ class WebUiTests(unittest.TestCase):
         self.assertTrue(os.path.isfile(page))
         with open(page, encoding="utf-8") as fh:
             html = fh.read()
-        for token in ("/api/meta", "/api/draw", "/api/write", "svgbox"):
+        for token in (
+            "/api/meta", "/api/draw", "/api/write", "svgbox",
+            # 模型设置弹窗：用户可自定义各厂商 API Key / 模型名，仅存浏览器 localStorage
+            "settingsModal", "openSettings", "localStorage", 'type="password"', "api_key",
+        ):
             self.assertIn(token, html)
 
 

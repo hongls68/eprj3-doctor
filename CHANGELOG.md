@@ -26,6 +26,9 @@
   输入一句需求即真实调用 `draw.generate_and_validate`，用 SVG 按真实布局画出器件/引脚/连线/网络标签，
   并一键调用 `draw.write_to_eda` 写入真实 `.eprj3`，展示逐步日志、磁盘核验与网表逐引脚核对结果；
   新增 5 个接口层单测（`tests/test_webui.py`），测试规模 120 → 125，验收表新增 A22。
+  页面右上角「⚙ 模型设置」：用户可为 5 家厂商分别填写自己的 API Key 与模型名（留空用环境变量 / 默认模型），
+  Key 只存浏览器 `localStorage`、仅随 `/api/draw` 请求发给本机工作台，不写入仓库/日志/验证记录，可一键清除；
+  未配置 Key 时点击生成自动弹出设置窗并聚焦对应厂商。
   工作台静态页已加入 `pyproject.toml` 的 package-data，pip 安装后同样可用。
 - **v0.3.0 可视化发布片**（`video/make_visual_video.py` + `video/record_ui_demo.py`）：
   成片 `docs/demo-real-terminal.mp4` 重制为 1920×1080 / 105 秒 / 9 场景，主体是真实运行的工作台录屏

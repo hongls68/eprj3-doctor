@@ -20,8 +20,12 @@ body{margin:0;background:var(--pale);color:var(--ink);
   box-shadow:0 8px 20px rgba(37,99,235,.24)}
 .brand{font-size:28px;font-weight:800;letter-spacing:-.5px}
 .sub{color:var(--gray);font-size:15px;margin-top:2px}
-.tag{margin-left:auto;background:var(--navy);color:#fff;padding:11px 22px;border-radius:999px;
-  font-size:17px;font-weight:600}
+.tag{margin-left:0;background:var(--navy);color:#fff;padding:11px 22px;border-radius:999px;
+  font-size:17px;font-weight:600;white-space:nowrap}
+.setbtn{margin-left:auto;white-space:nowrap;background:#eff6ff;border:2px solid #bfdbfe;color:var(--blue);
+  border-radius:999px;padding:9px 18px;font-size:15px;font-weight:800;cursor:pointer;
+  font-family:inherit;transition:.15s}
+.setbtn:hover{background:#dbeafe;border-color:var(--blue)}
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:20px 36px 0}
 .metric{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 20px;
   display:flex;align-items:baseline;gap:10px;box-shadow:0 2px 8px rgba(15,23,42,.03)}
@@ -33,7 +37,39 @@ body{margin:0;background:var(--pale);color:var(--ink);
 h2{margin:0 0 16px;font-size:21px;font-weight:800;display:flex;align-items:center;gap:10px}
 h2 .num{width:30px;height:30px;border-radius:9px;background:var(--blue);color:#fff;
   display:inline-flex;align-items:center;justify-content:center;font-size:16px}
-.label{font-size:15px;font-weight:700;color:var(--gray);margin:14px 0 9px}
+.label{font-size:15px;font-weight:700;color:var(--gray);margin:14px 0 9px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px}
+.linkbtn{background:none;border:0;padding:0;color:var(--blue);font-size:13px;font-weight:700;
+  cursor:pointer;font-family:inherit}
+.linkbtn:hover{text-decoration:underline}
+.modal-mask{position:fixed;inset:0;background:rgba(11,31,58,.46);z-index:200;
+  display:none;align-items:center;justify-content:center;padding:24px}
+.modal-mask.open{display:flex}
+.modal{background:#fff;border-radius:20px;width:880px;max-width:96vw;max-height:92vh;overflow:auto;
+  padding:26px 28px;box-shadow:0 24px 60px rgba(11,31,58,.30)}
+.modal-h{display:flex;align-items:flex-start;gap:16px}
+.modal-h h2{margin:0 0 8px;font-size:22px}
+.modal-sub{margin:0;color:var(--gray);font-size:14px;line-height:1.7}
+.modal-x{margin-left:auto;background:var(--pale);border:1px solid var(--line);border-radius:10px;
+  width:36px;height:36px;font-size:22px;line-height:1;cursor:pointer;color:var(--gray);flex:none}
+.modal-x:hover{background:#e2e8f0;color:var(--ink)}
+.setrows{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.setrow{display:grid;grid-template-columns:170px 1fr 200px;gap:10px;align-items:center;
+  background:var(--pale);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.setname b{display:block;font-size:15px}
+.setenv{font-size:11px;color:var(--gray);word-break:break-all}
+.setrow input{width:100%;border:2px solid var(--line);border-radius:10px;padding:9px 11px;
+  font-size:14px;font-family:inherit;outline:none;color:var(--ink);background:#fff}
+.setrow input:focus{border-color:var(--blue)}
+.modal-f{display:flex;align-items:center;gap:10px;margin-top:18px}
+.modal-tip{font-size:13px;color:var(--gray);margin-right:auto}
+.mbtn{border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:11px;
+  padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.mbtn:hover{border-color:#93c5fd}
+.mbtn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.mbtn.primary:hover{background:var(--blue-d)}
+.mbtn.ghost{color:var(--red);border-color:#fecaca;background:#fef2f2}
+@media (max-width:900px){.setrow{grid-template-columns:1fr}}
 .providers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .prov{border:2px solid var(--line);border-radius:13px;padding:11px 12px;cursor:pointer;
   transition:.15s;background:#fff;text-align:left}
@@ -115,6 +151,7 @@ th{color:var(--gray);font-weight:700}
   <div class="logo">E</div>
   <div><div class="brand">eprj3-doctor</div>
     <div class="sub">v0.3.0 · 嘉立创 EDA 工程体检 + AI 画电路工作台</div></div>
+  <button class="setbtn" id="openSettings" title="填写 / 修改各模型厂商的 API Key 与模型名">⚙ 模型设置</button>
   <div class="tag">#嘉立创EDA AI生态热身赛</div>
 </header>
 <div class="metrics">
@@ -126,7 +163,7 @@ th{color:var(--gray);font-weight:700}
 <div class="wrap">
   <section class="card">
     <h2><span class="num">1</span>选择 AI 模型 · 描述电路需求</h2>
-    <div class="label">模型厂商（同一任务可切换对比兼容性）</div>
+    <div class="label"><span>模型厂商（同一任务可切换对比兼容性）</span><button class="linkbtn" id="openSettingsInline">设置 Key / 模型</button></div>
     <div class="providers" id="providers"></div>
     <div class="label">电路需求</div>
     <textarea id="req">5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）</textarea>
@@ -164,10 +201,43 @@ th{color:var(--gray);font-weight:700}
     </div>
   </section>
 </div>
+<div class="modal-mask" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal">
+    <div class="modal-h">
+      <div>
+        <h2 id="settingsTitle"><span class="num">⚙</span>模型设置 · 自定义 API Key</h2>
+        <p class="modal-sub">在这里填写你自己的大模型 API Key（留空则使用启动工作台时的环境变量）。Key 只保存在当前浏览器 localStorage，只随「生成电路」请求发送给本机工作台，不会写入仓库、日志或验证记录。模型名可留空使用默认模型，也可自行覆盖。</p>
+      </div>
+      <button class="modal-x" id="closeSettings" title="关闭" aria-label="关闭">×</button>
+    </div>
+    <div class="setrows" id="setrows"></div>
+    <div class="modal-f">
+      <span class="modal-tip" id="settingsTip">Key 仅存本机浏览器，换浏览器或清站点数据后需重填</span>
+      <button class="mbtn ghost" id="clearSettings">清除全部</button>
+      <button class="mbtn" id="cancelSettings">取消</button>
+      <button class="mbtn primary" id="saveSettings">保存设置</button>
+    </div>
+  </div>
+</div>
 <div class="foot">开源仓库 github.com/hongls68/eprj3-doctor · 零第三方依赖 · 真实运行，无 mock、无预设结果</div>
 <script>
 let meta = null, selected = "deepseek", lastResult = null;
+const STORE_KEY = "eprj3.doctor.settings.v1";
 const $ = id => document.getElementById(id);
+function loadSettings(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    return (obj && typeof obj === "object" && !Array.isArray(obj)) ? obj : {};
+  }catch(e){ return {}; }
+}
+let settings = loadSettings();
+function persistSettings(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(settings)); }catch(e){}
+}
+function provKey(p){ return String((settings[p.id] && settings[p.id].key) || "").trim(); }
+function provModel(p){ return String((settings[p.id] && settings[p.id].model) || "").trim(); }
+function provReady(p){ return !!(provKey(p) || p.ready); }
 const NET_COLORS = ["#2563eb","#16a34a","#ea580c","#9333ea","#0891b2","#db2777","#ca8a04"];
 
 function step(id, state){
@@ -185,15 +255,67 @@ async function api(path, body){
 function esc(s){ return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
 function renderProviders(){
-  $("providers").innerHTML = meta.providers.map(p =>
-    `<div class="prov ${p.id===selected?"on":""}" data-id="${p.id}">
-      <div class="pn"><span class="dot ${p.ready?"":"off"}"></span>${esc(p.name)}</div>
-      <div class="pm">${esc(p.model)} · ${p.ready?"已配置":"未配置 Key"}</div>
-    </div>`).join("");
+  $("providers").innerHTML = meta.providers.map(p => {
+    const ready = provReady(p);
+    const state = provKey(p) ? "已填 Key" : (p.ready ? "环境变量已配置" : "未配置 Key");
+    return `<div class="prov ${p.id===selected?"on":""}" data-id="${p.id}">
+      <div class="pn"><span class="dot ${ready?"":"off"}"></span>${esc(p.name)}</div>
+      <div class="pm">${esc(provModel(p) || p.model)} · ${state}</div>
+    </div>`;
+  }).join("");
   document.querySelectorAll(".prov").forEach(el=>el.onclick=()=>{
     selected = el.dataset.id; renderProviders();
   });
 }
+
+/* ---------- 模型设置弹窗：自定义各厂商 API Key / 模型名（localStorage，不落盘） ---------- */
+function settingsRowHtml(p){
+  const s = settings[p.id] || {};
+  const envTip = p.env ? p.env + (p.ready ? " · 环境变量已配置" : "") : "";
+  return `<div class="setrow" data-id="${p.id}">
+    <div class="setname"><b>${esc(p.name)}</b><span class="setenv">${esc(envTip)}</span></div>
+    <input class="keyin" type="password" autocomplete="off" spellcheck="false"
+      placeholder="粘贴 ${esc(p.name)} API Key（留空 = 用环境变量）" value="${esc(s.key || "")}">
+    <input class="modelin" type="text" autocomplete="off" spellcheck="false"
+      placeholder="模型名（默认 ${esc(p.model)}）" value="${esc(s.model || "")}">
+  </div>`;
+}
+function openSettings(focusId){
+  if(!meta) return;
+  $("setrows").innerHTML = meta.providers.map(settingsRowHtml).join("");
+  $("settingsTip").textContent = "Key 仅存本机浏览器，换浏览器或清站点数据后需重填";
+  $("settingsModal").classList.add("open");
+  const target = focusId || selected;
+  const input = document.querySelector(`.setrow[data-id="${target}"] .keyin`);
+  if(input) setTimeout(()=>input.focus(), 60);
+}
+function closeSettings(){ $("settingsModal").classList.remove("open"); }
+function saveSettingsFromModal(){
+  const next = {};
+  document.querySelectorAll("#setrows .setrow").forEach(row => {
+    const key = row.querySelector(".keyin").value.trim();
+    const model = row.querySelector(".modelin").value.trim();
+    if(key || model) next[row.dataset.id] = {key, model};
+  });
+  settings = next; persistSettings(); renderProviders(); closeSettings();
+  $("log").textContent = "模型设置已保存到本机浏览器，可点击「生成电路 JSON」。";
+}
+$("openSettings").onclick = ()=>openSettings(selected);
+$("openSettingsInline").onclick = ()=>openSettings(selected);
+$("closeSettings").onclick = closeSettings;
+$("cancelSettings").onclick = closeSettings;
+$("saveSettings").onclick = saveSettingsFromModal;
+$("clearSettings").onclick = ()=>{
+  settings = {}; persistSettings(); renderProviders();
+  document.querySelectorAll("#setrows .setrow").forEach(row=>{
+    row.querySelector(".keyin").value = ""; row.querySelector(".modelin").value = "";
+  });
+  $("settingsTip").textContent = "已清除本机保存的全部 Key 与模型设置";
+};
+$("settingsModal").onclick = e => { if(e.target === $("settingsModal")) closeSettings(); };
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape" && $("settingsModal").classList.contains("open")) closeSettings();
+});
 document.querySelectorAll(".chip").forEach(el=>el.onclick=()=>{ $("req").value = el.dataset.req; });
 
 function drawSVG(layout, circuit){
@@ -273,16 +395,25 @@ function drawSVG(layout, circuit){
 $("gen").onclick = async ()=>{
   const req = $("req").value.trim();
   if(!req) return;
+  const prov = meta.providers.find(p=>p.id===selected) || {id:selected, name:selected, env:"", ready:false, model:""};
+  if(!provReady(prov)){
+    openSettings(selected);
+    $("log").textContent = `请先在「模型设置」中填写 ${prov.name} 的 API Key（或配置环境变量 ${prov.env || "对应变量"}）`;
+    return;
+  }
   $("gen").disabled = true; $("write").disabled = true;
   setSteps(["act","","",""]);
   $("log").textContent = "正在调用 " + selected + " 官方 API 生成电路 JSON…";
   try{
-    const r = await api("/api/draw", {request:req, provider:selected});
+    const body = {request:req, provider:selected};
+    const myKey = provKey(prov || {}), myModel = provModel(prov || {});
+    if(myKey) body.api_key = myKey;
+    if(myModel) body.model = myModel;
+    const r = await api("/api/draw", body);
     if(!r.ok){ throw new Error(r.error||"生成失败"); }
     const res = r.result;
     lastResult = res;
     const v = res.validation;
-    const prov = meta.providers.find(p=>p.id===selected);
     step("s1","ok"); step("s2", v.passed?"ok":"bad");
     $("badges").innerHTML = `
       <span class="badge info">${esc(prov.name)} · ${esc(res.api_model||res.model)}</span>
@@ -302,7 +433,9 @@ $("gen").onclick = async ()=>{
     }
     $("log").textContent = "已收到真实模型响应，校验器完成检查。";
   }catch(e){
-    setSteps(["bad","","",""]); $("log").textContent = "错误：" + e.message;
+    const hint = String(e.message||"").match(/key|401|403|unauthorized|权限|余额|模型/i)
+      ? "（请检查右上角「模型设置」中的 API Key 与模型名）" : "";
+    setSteps(["bad","","",""]); $("log").textContent = "错误：" + e.message + hint;
   }finally{ $("gen").disabled = false; }
 };
 
