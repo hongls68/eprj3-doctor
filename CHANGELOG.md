@@ -7,6 +7,18 @@
 
 ## [Unreleased]
 
+### 修复
+
+- 可视化主页页脚补版本号；`tools/make_badges.py --check` 增加「包版本 / 徽章常量 /
+  站点页脚」三处版本号同源校验——0.2.2 期间版本号曾悄悄落后 23 个提交，
+  以后这种漂移会直接让 CI 变红。
+
+## [0.3.0] - 2026-12-30
+
+按赛事官方评分项逐条补齐：AI 在嘉立创 EDA 中真实绘制电路（读+写双向闭环）、
+官方口径多厂商同任务验证记录、可视化 AI 电路工作台与 v0.3.0 可视化发布片；
+测试规模 93 → 125。
+
 ### 新增
 
 - **可视化 AI 电路工作台**（`eprj3_doctor/webui.py` + `webui_static/index.html`，`python -m eprj3_doctor webui`）：
@@ -16,9 +28,56 @@
   新增 5 个接口层单测（`tests/test_webui.py`），测试规模 120 → 125，验收表新增 A22。
   工作台静态页已加入 `pyproject.toml` 的 package-data，pip 安装后同样可用。
 - **v0.3.0 可视化发布片**（`video/make_visual_video.py` + `video/record_ui_demo.py`）：
-  成片 `docs/demo-real-terminal.mp4` 重制为 1920×1080 / 104 秒 / 9 场景，主体是真实运行的工作台录屏
+  成片 `docs/demo-real-terminal.mp4` 重制为 1920×1080 / 105 秒 / 9 场景，主体是真实运行的工作台录屏
   （选模型 → 生成并本地校验 → 实时原理图 → 一键写入真实工程并核对网表），其余为痛点、真实导出、
   多厂商兼容、现有限制与 30 秒复现方法信息卡；配音 edge-tts，字幕条不遮挡界面关键证据。
+
+- **`draw` 子命令**（`eprj3_doctor/draw.py` + `cli_bridge.py` 写入模板 + `cli.py`）：
+  模型只输出结构化电路 JSON（立创编号 / 位号 / 坐标 / 旋转 + 网络表），本地确定性校验器
+  负责目录范围、位号唯一、旋转引脚坐标（0/90/180/270 真机实测公式）、A4 边界、
+  器件外框重叠、引线穿体与不同网络短路检查；校验不通过直接报错，不用模板静默顶替。
+  内置 19 个真机实测引脚几何的立创器件目录，`--catalog` 可查；`--dry-run` 只校验不落盘。
+- **源数据 API 真实写入链路**：`dmt_Project.createProject` → `lib_Device.getByLcscIds`
+  + `lib_Symbol.getGeometry` 实时核对引脚几何 → `sch_SourcePrimitiveComponent.add + update`
+  （清洗 `properties` 保留键，避免 `PARAM_INVALID`）→ `sch_SourcePrimitiveWire.add(line, net)`
+  （自动生成 NET 标签）→ `waitForPersistReady` → 重开导出 `.enet` 逐引脚核对。
+  真机实测通过：4 器件 C1/D1/J1/R1、8 导线、8 NET 标签、8 引脚 0 不一致，
+  `eprj3-doctor check` 健康分 97/100；产物在 `docs/ai_draw_sample/` 与
+  `docs/ai_draw_validation.json`。
+- **多厂商同任务记录** `docs/model_compatibility.md` + 扩展 `docs/model_compatibility.json`：
+  任务 A（解读）实测通过 3 家（DeepSeek `deepseek-chat` / 通义千问 `qwen-plus` /
+  Kimi `kimi-k3`），任务 B（画板）实测通过 DeepSeek `deepseek-flash`；
+  每家注明模型名称及版本、测试样例、预期结果、运行命令，未配置 key 标未实测不编造。
+- `ai_explain.py` 记录 API 响应 `model` 字段到 `api_model` / `model_version`；
+  `tests/test_draw.py` 新增 26 个用例（JSON 容错、几何、短路、写入链路、mock 隔离、CLI 端到端）。
+
+### 修复
+
+- `tests/mock_lceda_pro.py` 未设 `MOCK_DRAW_DIR` 时会把假工程写进用户真实的
+  `Documents/LCEDA-Pro/projects/`，导致真机工程被覆盖、图页解析失败；改为严格隔离，
+  仅隔离目录允许落盘，并补测试。
+- `draw.inspect_esch2` 曾把库符号定义里的占位 ATTR（无 `parentId` 的 `R?/CN?/U?`）
+  计入落盘位号，导致真机磁盘核验误报；改为只统计挂在实例上的属性。
+- `_JS_DRAW_INFO` 改用 `dmt_Schematic.getAllSchematicPagesInfo()` 获取图页，
+  避免新建工程 `getSchematicInfo(uuid).page` 短暂为空。
+- `draw.write_to_eda`：同名旧工程存在时先递归清空目录再新建，避免 EDA 复用旧工程造成位号重复；
+  清空改为移除只读位后逐文件 `os.remove` 再 `os.rmdir`，不依赖 `shutil.rmtree` 的权限行为。
+- `draw.inspect_esch2`：位号统计从「ATTR 有 parentId」收紧为「parentId 是工程内 COMPONENT 实例 id」。
+  真机 .esch2 的器件库符号定义里，`LED?` 这类占位位号也可能带 parentId（指向符号 partId，如 `KT-0603R.1`），
+  旧逻辑会把它误判为落盘位号导致核验假失败；补了对应回归断言。
+- `webui` 生成接口为 `outcome` 标注可选类型并在重试后判空，避免 mypy 可选类型报错。
+
+### 文档
+
+- README 新增「AI 在嘉立创 EDA 中绘制电路」「可视化工作台」「现有限制（对照官方教程已知问题）」「复现方法」；
+  验收表 A1–A22；版本号升 0.3.0，徽章 `v0.3.0` / `125 passed`，横幅指标同步 125。
+
+## [0.2.3] - 2026-12-30
+
+品牌视觉与演示升级版：品牌图标体系、自托管 README 徽章、README 配图与 94 秒
+产品发布片风格演示视频落地，补齐多厂商 AI 验证记录，测试规模扩至 93 个。
+
+### 新增
 
 - **品牌图标体系**（`docs/assets/` + `tools/make_brand_assets.py`）：语义为「PCB 走线起笔 →
   心电尖峰 → 收尾成对勾」的单笔画标识，方形徽标内占 65% 宽度、四边留白误差 ≤2px。
@@ -67,15 +126,6 @@
   运行命令、是否通过），复现命令不含 API key；新增 3 个测试覆盖 5 家厂商可切换、
   HTTP/格式异常降级与官方字段合规性，测试规模 89 → 92，`ai_explain.py` 覆盖率 84% → 94%。
 
-### 修复
-
-- `draw.write_to_eda`：同名旧工程存在时先递归清空目录再新建，避免 EDA 复用旧工程造成位号重复；
-  清空改为移除只读位后逐文件 `os.remove` 再 `os.rmdir`，不依赖 `shutil.rmtree` 的权限行为。
-- `draw.inspect_esch2`：位号统计从「ATTR 有 parentId」收紧为「parentId 是工程内 COMPONENT 实例 id」。
-  真机 .esch2 的器件库符号定义里，`LED?` 这类占位位号也可能带 parentId（指向符号 partId，如 `KT-0603R.1`），
-  旧逻辑会把它误判为落盘位号导致核验假失败；补了对应回归断言。
-- `webui` 生成接口为 `outcome` 标注可选类型并在重试后判空，避免 mypy 可选类型报错。
-
 ### 文档
 
 - README 补「AI 解读与多厂商兼容性验证」用法与「三个可复现验收案例」速查表；
@@ -83,47 +133,6 @@
 - 新增 `docs/model_compatibility.json`：同一作品版本 + 同一组样例实测通过 3 家厂商
   （DeepSeek `deepseek-chat`、通义千问 `qwen-plus`、Kimi `kimi-k3`），含官方要求的全部字段。
 - 测试规模 92 → 93。
-
-## [0.3.0] - 2026-12-29
-
-按赛事官方评分项逐条补齐：AI 在嘉立创 EDA 中真实绘制电路（读+写双向闭环）、
-官方口径多厂商同任务验证记录、README「现有限制」与复现方法；测试规模 93 → 125。
-
-### 新增
-
-- **`draw` 子命令**（`eprj3_doctor/draw.py` + `cli_bridge.py` 写入模板 + `cli.py`）：
-  模型只输出结构化电路 JSON（立创编号 / 位号 / 坐标 / 旋转 + 网络表），本地确定性校验器
-  负责目录范围、位号唯一、旋转引脚坐标（0/90/180/270 真机实测公式）、A4 边界、
-  器件外框重叠、引线穿体与不同网络短路检查；校验不通过直接报错，不用模板静默顶替。
-  内置 19 个真机实测引脚几何的立创器件目录，`--catalog` 可查；`--dry-run` 只校验不落盘。
-- **源数据 API 真实写入链路**：`dmt_Project.createProject` → `lib_Device.getByLcscIds`
-  + `lib_Symbol.getGeometry` 实时核对引脚几何 → `sch_SourcePrimitiveComponent.add + update`
-  （清洗 `properties` 保留键，避免 `PARAM_INVALID`）→ `sch_SourcePrimitiveWire.add(line, net)`
-  （自动生成 NET 标签）→ `waitForPersistReady` → 重开导出 `.enet` 逐引脚核对。
-  真机实测通过：4 器件 C1/D1/J1/R1、8 导线、8 NET 标签、8 引脚 0 不一致，
-  `eprj3-doctor check` 健康分 97/100；产物在 `docs/ai_draw_sample/` 与
-  `docs/ai_draw_validation.json`。
-- **多厂商同任务记录** `docs/model_compatibility.md` + 扩展 `docs/model_compatibility.json`：
-  任务 A（解读）实测通过 3 家（DeepSeek `deepseek-chat` / 通义千问 `qwen-plus` /
-  Kimi `kimi-k3`），任务 B（画板）实测通过 DeepSeek `deepseek-flash`；
-  每家注明模型名称及版本、测试样例、预期结果、运行命令，未配置 key 标未实测不编造。
-- `ai_explain.py` 记录 API 响应 `model` 字段到 `api_model` / `model_version`；
-  `tests/test_draw.py` 新增 26 个用例（JSON 容错、几何、短路、写入链路、mock 隔离、CLI 端到端）。
-
-### 修复
-
-- `tests/mock_lceda_pro.py` 未设 `MOCK_DRAW_DIR` 时会把假工程写进用户真实的
-  `Documents/LCEDA-Pro/projects/`，导致真机工程被覆盖、图页解析失败；改为严格隔离，
-  仅隔离目录允许落盘，并补测试。
-- `draw.inspect_esch2` 曾把库符号定义里的占位 ATTR（无 `parentId` 的 `R?/CN?/U?`）
-  计入落盘位号，导致真机磁盘核验误报；改为只统计挂在实例上的属性。
-- `_JS_DRAW_INFO` 改用 `dmt_Schematic.getAllSchematicPagesInfo()` 获取图页，
-  避免新建工程 `getSchematicInfo(uuid).page` 短暂为空。
-
-### 文档
-
-- README 新增「AI 在嘉立创 EDA 中绘制电路」「现有限制（对照官方教程已知问题）」「复现方法」；
-  验收表 A1–A22；版本号升 0.3.0，徽章 `v0.3.0` / `125 passed`，横幅指标同步 125。
 
 ## [0.2.2] - 2026-12-25
 
@@ -228,7 +237,8 @@ AI 报告解读与演示视频增强版：在 v0.2.1 稳定基线上恢复可选
 - 真实工程验证：官方教程"提示符徽章"四层板（294 器件、74 网络、1MB .enet），
   检出 2 处真实 DRC 违规。
 
-[Unreleased]: https://github.com/hongls68/eprj3-doctor/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/hongls68/eprj3-doctor/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.3
 [0.2.2]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.2
 [0.2.1]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.1
 [0.2.0]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.0
