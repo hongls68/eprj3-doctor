@@ -262,7 +262,7 @@ python -m unittest discover -s tests -t . -v
 ```
 eprj3-doctor/
 ├── eprj3_doctor/
-│   ├── __init__.py          # 包元信息（__version__ = 0.2.2）
+│   ├── __init__.py          # 包元信息（__version__ = 0.2.3）
 │   ├── __main__.py          # python -m 入口
 │   ├── cli.py               # 命令行解析与调度（含 ai 解释器入口、控制台编码加固）
 │   ├── cli_bridge.py        # lceda-pro CLI 完整调用链（doctor/open/invoke/close）

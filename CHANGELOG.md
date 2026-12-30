@@ -7,6 +7,11 @@
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-30
+
+品牌视觉与演示升级版：品牌图标体系、自托管 README 徽章、README 配图与 94 秒
+产品发布片风格演示视频落地，补齐多厂商 AI 验证记录，测试规模扩至 93 个。
+
 ### 新增
 
 - **品牌图标体系**（`docs/assets/` + `tools/make_brand_assets.py`）：语义为「PCB 走线起笔 →
@@ -167,7 +172,8 @@ AI 报告解读与演示视频增强版：在 v0.2.1 稳定基线上恢复可选
 - 真实工程验证：官方教程"提示符徽章"四层板（294 器件、74 网络、1MB .enet），
   检出 2 处真实 DRC 违规。
 
-[Unreleased]: https://github.com/hongls68/eprj3-doctor/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/hongls68/eprj3-doctor/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.3
 [0.2.2]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.2
 [0.2.1]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.1
 [0.2.0]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.0
