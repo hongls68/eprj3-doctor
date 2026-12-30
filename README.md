@@ -221,7 +221,51 @@ python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider all \
     --out docs/model_compatibility.json
 ```
 
-`--out` 生成的记录含赛事「模型接入与兼容性」要求的全部字段（模型名称及版本、测试样例、预期结果、运行命令、是否通过），且**复现命令不含 API key**。同一作品版本 + 同一组样例实测通过的厂商越多，兼容性加分越多（只统计实测通过者，未配置 key 的厂商不写入）。多厂商实测通过的兼容性汇总见 `docs/model_compatibility.json`（当前已实测通过 DeepSeek、通义千问、Kimi 3 家），DeepSeek 单家原始记录见 `docs/ai_validation.json`。
+`--out` 生成的记录含赛事「模型接入与兼容性」要求的全部字段（模型名称及版本、测试样例、预期结果、运行命令、是否通过），且**复现命令不含 API key**。同一作品版本 + 同一组样例实测通过的厂商越多，兼容性加分越多（只统计实测通过者，未配置 key 的厂商不写入）。多厂商实测通过的兼容性汇总见 `docs/model_compatibility.md` / `docs/model_compatibility.json`（任务 A 解读已实测通过 DeepSeek、通义千问、Kimi 3 家；任务 B 画板已实测通过 DeepSeek 1 家），DeepSeek 单家原始记录见 `docs/ai_validation.json`。
+
+### 7. AI 在嘉立创 EDA 中绘制电路（`draw` 子命令）
+
+把「用 AI 在嘉立创 EDA 软件里绘制电路」补成**读 + 写双向闭环**：模型只输出结构化电路 JSON（器件立创编号/位号/坐标/旋转 + 网络表），**布线与写入完全由本地确定性校验器和官方源数据 API 完成**，不把坐标与连接关系交给模型猜。
+
+```bash
+export DEEPSEEK_API_KEY=sk-...
+# 先看已验证的立创器件目录（19 个真机实测引脚几何）
+python -m eprj3_doctor draw --catalog
+
+# 只生成并校验 JSON，不写入 EDA（CI / 无 EDA 环境也能验证）
+python -m eprj3_doctor draw "5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）" --dry-run
+
+# 端到端：生成 → 本地校验 → 真实新建 .eprj3 工程 → 放器件/连线/网络标签 → 落盘 → 网表逐引脚核对
+python -m eprj3_doctor draw "5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）" \
+    --provider deepseek --project docs/ai_draw_sample --out docs/ai_draw_validation.json --force
+
+# 对 AI 生成的工程做体检
+python -m eprj3_doctor check docs/ai_draw_sample
+```
+
+- **本地确定性校验**：编号必须在真机实测目录内、位号唯一、旋转角与引脚坐标按真机公式换算、A4 边界、器件外框不重叠、引线不穿入其它器件、不同网络引线不短路（T 型连接拆段、交叉默认不连通）；校验失败直接报错，不用模板静默顶替。
+- **真实写入链路**：`dmt_Project.createProject` → `lib_Device.getByLcscIds` / `lib_Symbol.getGeometry` 实时对照引脚几何 → `sch_SourcePrimitiveComponent.add + update(properties)` → `sch_SourcePrimitiveWire.add(line, net)` → `waitForPersistReady` → 重新打开导出 `.enet` 逐引脚核对。
+- **真机实测产物**：`docs/ai_draw_sample/`（4 器件 C1/D1/J1/R1、8 导线、8 个 NET 标签，无 `.tmp` 残留）、`docs/ai_draw_validation.json`（模型版本 `deepseek-flash`、命令、耗时/tokens、落盘与网表证据、check 健康分 97/100）。
+- 换模型只需 `--provider qwen|kimi|glm|doubao`；模型输出统一 JSON 协议，不绑定某家厂商。
+
+### 8. 可视化工作台（`webui` 子命令，浏览器里选模型 → 画电路 → 真实落图）
+
+命令行不够直观时，用自带的本地可视化工作台，**零第三方依赖**（仅 Python 标准库 HTTP 服务）：
+
+```bash
+export DEEPSEEK_API_KEY=sk-...          # 也可在页面里填，绝不落盘
+python -m eprj3_doctor webui            # 默认 http://127.0.0.1:8765
+```
+
+界面能力（与 CLI 共用同一套 `draw` / `check` 真实实现，不是另一份假逻辑）：
+
+- **选模型**：DeepSeek / 通义千问 / Kimi / 智谱 GLM / 豆包 五家切换，卡片上直接标注是否已配置 Key；
+- **写需求 → 生成**：输入自然语言电路需求，真实调用模型输出结构化 JSON，本地确定性校验器逐项守门（坐标、重叠、短路、引脚几何），校验不通过会如实报错；
+- **实时原理图**：用 SVG 按真实布局坐标把器件、引脚、连线和网络标签画出来，同时列出器件清单（位号 / 立创编号 / 引脚）；
+- **一键真实落图**：点击「通过官方源数据 API 写入真实 .eprj3 工程」，展示逐步执行日志，以及落盘核验（器件/导线/网络标签）和网表逐引脚核对结果；
+- **可复现**：`http://127.0.0.1:8765/?demo=1` 是录屏演示模式（平滑光标自动操作、调的是同一套真接口），`video/record_ui_demo.py` 是录制脚本。
+
+技术说明：`eprj3_doctor/webui.py` 提供 `/api/meta`、`/api/draw`、`/api/write`、`/api/check` 四个接口，`eprj3_doctor/webui_static/index.html` 是单页前端（无构建步骤），打包时随 wheel 一起分发。
 
 ## 测试
 
@@ -235,7 +279,7 @@ python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider all \
 | 2 | `python -m eprj3_doctor check tests/fixtures/bad_bom_project` | 结论「未通过 ✗」，健康分 `51/100`，`ERROR=3`（`BOM_MISSING_LCSC`×2、`BOM_DUPLICATE_REF`×1）+ `WARNING=1`（`NET_SINGLE_PIN`） | `1` |
 | 3 | `python -m eprj3_doctor check tests/fixtures/real_project` | 结论「通过 ✓」，健康分 `97/100`，`SCH_REAL_DATA` 解析真实 `.esch2`：294 个带位号器件、756 条连线、141 个引脚 | `0` |
 
-> 案例 2 演示异常检出（条件变化/异常输入如何处理），案例 3 证明真实工程数据接入，案例 1 验证安装正确。更多用例见 `验收表.md`（A1–A17）与 `tests/`（93 例）。
+> 案例 2 演示异常检出（条件变化/异常输入如何处理），案例 3 证明真实工程数据接入，案例 1 验证安装正确。更多用例见 `验收表.md`（A1–A22）与 `tests/`（125 例）。
 
 ### 全量单元测试
 
@@ -243,16 +287,18 @@ python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider all \
 python -m unittest discover -s tests -t . -v
 ```
 
-共 **93 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock，含 XLSX/PCB DRC/双版本 API 根兜底）、一致性校验、`live` 端到端流程与编辑器状态预检；另有 6 个 AI 解释器案例（`tests/test_ai_explain.py`，覆盖 5 家厂商可切换、HTTP/格式异常降级、推理模型 temperature 自动兼容、官方字段验证记录）、20 个专项回归案例（`tests/test_regressions.py`）锁定列名错配、合并位号查重、`.enet` 解析、网表括号格式、GBK 回退、非法路径退出码、非 UTF-8 控制台、NUL 字节 BOM 等已修复问题，以及 14 个 **fuzz 鲁棒性案例**（`tests/test_fuzz_robustness.py`）验证畸形/截断/随机输入下解析器只报告不崩溃。当前全部通过（Python 3.9 与 3.13 双版本实测），生产代码测试覆盖率达 **83%**。
+共 **125 个测试案例**，覆盖扫描器、四类检查器、报告渲染、CLI 退出码、完整 CLI bridge 调用链（mock，含 XLSX/PCB DRC/双版本 API 根兜底）、一致性校验、`live` 端到端流程与编辑器状态预检；另有 9 个 AI 解释器案例（`tests/test_ai_explain.py`，覆盖 5 家厂商可切换、HTTP/格式异常降级、推理模型 temperature 自动兼容、官方字段验证记录）、27 个 AI 画板案例（`tests/test_draw.py`，覆盖 JSON 容错、旋转几何、越界/重叠/短路校验、写入链路磁盘与网表核验、mock 隔离、CLI 端到端）、20 个专项回归案例（`tests/test_regressions.py`）锁定列名错配、合并位号查重、`.enet` 解析、网表括号格式、GBK 回退、非法路径退出码、非 UTF-8 控制台、NUL 字节 BOM 等已修复问题，以及 14 个 **fuzz 鲁棒性案例**（`tests/test_fuzz_robustness.py`）验证畸形/截断/随机输入下解析器只报告不崩溃。另有 5 个工作台接口案例（`tests/test_webui.py`，覆盖多厂商/器件目录接口、未知厂商拒绝、未校验禁止写入、静态页关键控件）校验 `webui` 子命令；当前全部通过（Python 3.9 与 3.13 双版本实测），生产代码测试覆盖率达 **83%**。
 
 质量由 **GitHub Actions CI** 三重门禁保障：① ruff + mypy 静态检查；② ubuntu/windows × Python 3.9/3.11/3.13 测试矩阵（真实 `pip install` 路径 + console script 验证）；③ 真实工程 fixture 体检断言。每次 push 自动复跑，详见 [.github/workflows/ci.yml](.github/workflows/ci.yml) 与 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 演示视频与证据
 
-- `docs/demo-real-terminal.mp4` — **产品发布片风格演示（带中文口播配音）**（1920×1080，约 94 秒，白底 + 品牌蓝 + 固定顶栏/章节胶囊 + 产品窗口嵌入式真实终端 + 底部口播字幕）：8 个快切镜头真实展示 selftest / 坏 BOM 异常检出 / **DeepSeek AI 修复建议** / 真实工程解析 / **live 真实导出 BOM/网表/DRC** / 全量测试（画面里能看到 `93 cases` 与 `Ran 93 tests ... OK`）；配音用 edge-tts 神经网络语音，画面全部来自真实运行、无 mock 与预设结果；渲染方式见 `video/make_launch_video.py`；
+- `docs/demo-real-terminal.mp4` — **v0.3.0 可视化发布片（中文口播配音）**（1920×1080，105 秒，9 个场景，白底 + 品牌蓝 + 固定顶栏/章节胶囊 + 底部口播字幕）：开场 → 下单前三类高频坑 → **可视化工作台真实操作**（切换 DeepSeek 模型 → 生成电路 JSON 与本地校验 → 实时原理图 → 一键写入真实 `.eprj3` 并展示磁盘/网表逐引脚核验 0 不一致）→ 真实四层板工程体检与真实导出 → 多厂商兼容实测与任务 B 画板 → **现有限制与 30 秒复现方法** → 片尾（话题与仓库）。画面主体为真实运行的工作台录屏（无 mock、无预设结果），配音为 edge-tts 神经网络语音，渲染脚本 `video/make_visual_video.py`，素材录制脚本 `video/record_ui_demo.py`；
 - `video/eprj3-doctor-demo.mp4` — 分镜解说版（场景、操作、异常处理、完成情况）；
 - `docs/live_export/` — **`live` 命令从真实 EDA 工程导出的 BOM/网表/DRC 产物**（含真实立创编号与真实 DRC 违规记录）；
 - `docs/real_project_report.json` — 对官方教程真实四层板工程（294 器件）的体检 JSON 输出，可直接核对；
+- `docs/ai_draw_sample/` + `docs/ai_draw_validation.json` — **AI 在嘉立创 EDA 中真实绘制电路的示例工程与可复现验证记录**；
+- `docs/model_compatibility.md` / `docs/model_compatibility.json` — 官方字段口径的多厂商同任务实测汇总；
 - `REAL_DATA.md` — 真实工程数据来源与复现步骤。
 
 `tests/mock_lceda_pro.py` 是一个严格遵守官方 JSON envelope 契约的 mock CLI，让完整调用链在没有安装 EDA 的机器上也能被验证。
@@ -262,11 +308,14 @@ python -m unittest discover -s tests -t . -v
 ```
 eprj3-doctor/
 ├── eprj3_doctor/
-│   ├── __init__.py          # 包元信息（__version__ = 0.2.2）
+│   ├── __init__.py          # 包元信息（__version__ = 0.3.0）
 │   ├── __main__.py          # python -m 入口
-│   ├── cli.py               # 命令行解析与调度（含 ai 解释器入口、控制台编码加固）
-│   ├── cli_bridge.py        # lceda-pro CLI 完整调用链（doctor/open/invoke/close）
+│   ├── cli.py               # 命令行解析与调度（含 ai / draw 入口、控制台编码加固）
+│   ├── cli_bridge.py        # lceda-pro CLI 完整调用链（doctor/open/invoke/close + draw 写入模板）
 │   ├── ai_explain.py        # 可选大模型报告解读（DeepSeek/通义/Kimi/GLM/豆包）
+│   ├── draw.py              # AI 画电路：结构化 JSON 校验 + 几何/短路检查 + 落盘/网表核验
+│   ├── webui.py             # 本地可视化工作台服务（标准库 HTTP：/api/meta|draw|write|check）
+│   ├── webui_static/        # 工作台单页前端 index.html（SVG 原理图，无构建步骤）
 │   ├── schematic_parser.py  # 真实 .esch2 原理图解析（三表关联，294 器件）
 │   ├── models.py            # 数据模型（Finding/Report/...）
 │   ├── scanner.py           # 工程目录扫描
@@ -290,6 +339,8 @@ eprj3-doctor/
 │   ├── test_schematic.py    # 5 例（真实工程解析）
 │   ├── test_loginstate.py   # 6 例（编辑器状态预检与快速失败）
 │   ├── test_ai_explain.py   # 5 例（AI 报告解释器）
+│   ├── test_draw.py         # 27 例（AI 画电路：校验/写入/网表核验/CLI）
+│   ├── test_webui.py        # 5 例（可视化工作台接口）
 │   ├── test_regressions.py  # 20 例（已修复 bug 回归锁定）
 │   ├── test_fuzz_robustness.py # 14 例（畸形/截断/随机输入鲁棒性）
 │   ├── mock_lceda_pro.py    # 官方契约 mock CLI（含未登录模拟开关）
@@ -299,7 +350,9 @@ eprj3-doctor/
 │   ├── eprj3-doctor-demo.mp4 # 早期分镜成片（约50秒）
 │   ├── 录制脚本.md           # 演示视频分镜+口播稿
 │   ├── 视频简介.txt          # 发布文案（含参赛话题）
-│   ├── make_launch_video.py  # 产品发布片渲染脚本（白底+品牌蓝+口播配音，产出 docs/demo-real-terminal.mp4）
+│   ├── make_visual_video.py  # v0.3.0 可视化发布片渲染脚本（工作台实录+信息卡+口播，产出 docs/demo-real-terminal.mp4）
+│   ├── record_ui_demo.py     # 工作台真实操作录屏（浏览器 + gdigrab）
+│   ├── make_launch_video.py  # 早期终端版发布片脚本（保留可复跑）
 │   ├── make_premium_video.py # 高端质感版渲染脚本（深炭黑+香槟金+思源宋体）
 │   ├── make_minimal_video.py # 极简/裸奔版渲染脚本
 │   ├── make_final_video.py   # 早期模板版渲染脚本
@@ -325,10 +378,13 @@ eprj3-doctor/
 │   │   ├── readme-hero.png    # README 顶部品牌横幅（1280x420）
 │   │   └── readme-arch.png    # README 架构与数据流图
 │   ├── ai_validation.json     # DeepSeek 真实调用验证记录
-│   ├── model_compatibility.json # DeepSeek / 通义千问 / Kimi 三家实测记录
+│   ├── model_compatibility.json # 多厂商同任务实测记录（任务 A 3 家 / 任务 B 1 家）
+│   ├── model_compatibility.md   # 同上，可读表格版
+│   ├── ai_draw_sample/        # AI 真实落图生成的 .eprj3 示例工程（4 器件/8 导线）
+│   ├── ai_draw_validation.json # AI 画板真机验证记录（模型/命令/网表核对/健康分）
 │   ├── real_project_report.json # 真实工程体检 JSON 样例
 │   ├── live_export/           # live 命令真实导出产物（BOM/网表/DRC）
-│   └── demo-real-terminal.mp4 # 真实终端录屏演示（正式提交成片）
+│   └── demo-real-terminal.mp4 # 可视化发布片（工作台真实操作实录，正式提交成片）
 ├── 验收表.md                # 目标验收表
 ├── SUBMIT.md                # 赛事提交清单
 ├── 投稿一键复制.md          # 赛事投稿文案
@@ -349,7 +405,7 @@ eprj3-doctor/
 ## README 配图（Hero 横幅 + 架构图）
 
 顶部横幅和「架构与数据流」那两张图都是脚本生成的，不是手绘后贴进来的位图——
-改一个数字重跑一次就行，不会出现"图上是 90 个测试、仓库里已经 93 个"这种漂移。
+改一个数字重跑一次就行，不会出现"图上是 93 个测试、仓库里已经 125 个"这种漂移。
 
 - 生成：`python tools/make_readme_visuals.py`（需本机 Chrome/Edge 做渲染）
 - 自检：`python tools/make_readme_visuals.py --check`（校验尺寸、自适应图不低于最小高度、README 引用未断）
@@ -361,7 +417,7 @@ eprj3-doctor/
 - 架构图不锁死高度，先按超高视口截图，再从下往上找到真实内容底边裁掉多余背景。
   这样增删一条文案不用重算画布尺寸，也不会悄悄把最后一行裁掉。
 
-横幅里的四个数字（294 / 97 / 93 / 0）集中在 `tools/make_readme_visuals.py` 的 `METRICS` 常量里，
+横幅里的四个数字（294 / 97 / 125 / 0）集中在 `tools/make_readme_visuals.py` 的 `METRICS` 常量里，
 和 `tools/make_badges.py`、CI 门禁是同一份事实来源。
 
 ## README 徽章（自托管）
@@ -389,12 +445,26 @@ README 里不存在"纯 github.com 直出"的图片路径（Actions 状态徽章
 量宽用 Arial / 微软雅黑，标签段与值段分别留了字体回退余量（1.08 / 1.24），
 实测 Chrome 渲染宽高与 SVG 声明值完全一致、最小内边距 4px，文字不会顶到圆角。
 
-## 已知限制
+## 已知限制（对照官方教程已知问题如实说明）
 
-- 不直接执行 SPICE 仿真或电磁/热仿真（CLI 本身也不支持）；
+- **AI 生成的原理图仍需在嘉立创 EDA 中人工核对网表后再下单**；`draw` 只覆盖已实测的 19 个立创器件目录，校验不通过直接报错，不使用模板静默顶替；
+- 官方 CLI 不支持 SPICE 仿真，不支持 PCB 电磁/热仿真，3D 光追需手动操作，本工具不宣称具备这些能力；
+- `draw` 目前只做原理图级的器件放置与导线/网络标签写入，**不包含 PCB 自动布局布线与 Gerber 导出**；
 - XLSX BOM 需 `openpyxl`，未安装时跳过（推荐导出 CSV）；
 - `.eprj3` 专有内部数据结构随客户端版本演进，本工具以导出数据与目录结构为稳定契约；
 - 检查规则以"降低下单事故"为目标，不替代完整的 ERC/DRC。
+
+## 复现方法（评委 30 秒快速验证）
+
+```bash
+python -m eprj3_doctor --version && python -m eprj3_doctor selftest
+python -m eprj3_doctor check tests/fixtures/bad_bom_project   # 异常检出
+python -m eprj3_doctor check tests/fixtures/real_project      # 真实四层板 294 器件
+python -m unittest discover -s tests -t .                     # 125 例全通过
+# 有 EDA 客户端与 DeepSeek key 时，可继续复现真实导出与 AI 画板：
+python -m eprj3_doctor live tests/fixtures/real_project/prompt-badge-4layer.eprj3 -o docs/live_export
+python -m eprj3_doctor draw --catalog
+```
 
 ## 贡献与反馈
 

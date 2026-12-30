@@ -273,6 +273,25 @@ class TestDrawWriteChain(unittest.TestCase):
             finally:
                 os.environ.pop("MOCK_DRAW_DIR", None)
 
+    def test_force_overwrites_existing_eda_project_dir(self) -> None:
+        """同名工程已存在时：force=True 先清旧目录，避免真机 DUPLICATE_DESIGNATOR。"""
+        with tempfile.TemporaryDirectory() as td:
+            os.environ["MOCK_DRAW_DIR"] = str(Path(td) / "mockstate")
+            try:
+                projects = Path(td) / "mockstate" / "projects"
+                stale = projects / "ai-draw-test" / "stale.txt"
+                stale.parent.mkdir(parents=True, exist_ok=True)
+                stale.write_text("stale", encoding="utf-8")
+                v = validate_circuit(_good_circuit())
+                bridge = _MockDrawBridge(str(projects))
+                from eprj3_doctor.draw import write_to_eda
+                ev = write_to_eda("ai-draw-test", v.layout, bridge=bridge, force=True)
+                self.assertTrue(ev["ok"], ev["errors"])
+                self.assertFalse(stale.exists(), "旧工程目录应在新建前被清掉")
+                self.assertTrue((projects / "ai-draw-test" / "ai-draw-test.eprj3").is_file())
+            finally:
+                os.environ.pop("MOCK_DRAW_DIR", None)
+
     def test_netlist_mismatch_detected(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             os.environ["MOCK_DRAW_DIR"] = str(Path(td) / "mockstate")
@@ -325,6 +344,14 @@ class TestDrawWriteChain(unittest.TestCase):
                 json.dumps({"parentId": "", "key": "Designator", "value": "R?", "x": None, "y": None}) + "|",
                 json.dumps({"type": "ATTR", "id": "p2"}) + "||" +
                 json.dumps({"parentId": "", "key": "Designator", "value": "CN?"}) + "|",
+                # 器件库符号定义里的占位属性：parentId 指向符号 partId（不是工程里的 COMPONENT 实例）
+                json.dumps({"type": "ATTR", "id": "p3"}) + "||" +
+                json.dumps({"parentId": "KT-0603R.1", "partId": "KT-0603R.1",
+                            "key": "Designator", "value": "LED?"}) + "|",
+                # 图框是伪 COMPONENT，不计入器件
+                json.dumps({"type": "COMPONENT", "id": "frame1"}) + "||" +
+                json.dumps({"partId": "A4.1", "x": 0, "y": 0,
+                            "attrs": {"DeviceName": "Drawing-Symbol"}}) + "|",
                 # 真实器件实例：COMPONENT 属性含 Designator 且 ATTR 挂着 parentId
                 json.dumps({"type": "COMPONENT", "id": "c1"}) + "||" +
                 json.dumps({"partId": "R.1", "x": 100, "y": 100, "attrs": {}}) + "|",

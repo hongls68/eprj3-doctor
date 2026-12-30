@@ -63,4 +63,4 @@ include = ["eprj3_doctor*"]
 
 # selftest 内置示例工程（pip 安装后也能一键自检）
 [tool.setuptools.package-data]
-eprj3_doctor = ["samples/**/*", "samples/**/*/*"]
+eprj3_doctor = ["samples/**/*", "samples/**/*/*", "webui_static/*.html"]

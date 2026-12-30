@@ -86,8 +86,23 @@ video/terminal_93_raw.mp4
 flag_93.done
 video/launch_v*.mp3.key
 
-# pro-v2 视频工程的中间渲染产物（帧序列/音轨/临时片，成片在 docs/ 与 video/）
-video/pro-v2/clips/
-video/pro-v2/output/
-video/pro-v2/assets/audio/
-video/pro-v2/assets/voice/
+# pro-v2 视频工程的中间渲染产物与调研截图（仅本地参考，不入库）
+video/pro-v2/
+video/_probe.png
+
+# v0.3.0 两段真实终端录屏的中间产物
+# video/terminal_draw.mp4 与 video/terminal_119.mp4 入库，供 make_launch_video.py 复跑
+video/terminal_draw_raw.mp4
+video/terminal_119_raw.mp4
+video/rec_start.txt
+video/stage_draw.txt
+video/stage_119.txt
+flag_draw.done
+flag_119.done
+
+# v0.3.0 可视化发布片中间产物
+# video/terminal_ui_raw.mp4（原始录屏）、video/ui_stage.txt 与 video/rec_ui_start.txt（阶段时间戳）
+# 入库，供 make_visual_video.py 直接复跑；以下为逐场景中间片与临时检查图
+video/vis_*
+video/terminal_ui.mp4
+video/_*.png

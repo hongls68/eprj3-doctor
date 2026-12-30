@@ -1,5 +1,5 @@
 {
-  "project_root": "C:\\Users\\user\\WorkBuddy\\2026-12-18-09-53-21\\eprj3-doctor\\tests\\fixtures\\bad_bom_project",
+  "project_root": "tests/fixtures/bad_bom_project",
   "health_score": 51,
   "passed": false,
   "vendors": [
@@ -7,7 +7,7 @@
     "通义千问",
     "Kimi"
   ],
-  "verification_note": "按赛事官方「模型接入与兼容性」要求记录：使用同一作品版本与同一组测试样例（tests/fixtures/bad_bom_project，健康分 51）验证不同厂商；每家注明模型名称及版本、测试样例、预期结果及运行命令；只统计实测通过者，同一家厂商只计一次。当前实测通过 3 家（DeepSeek、通义千问、Kimi），其余厂商未配置 API key、未实测。",
+  "verification_note": "按赛事官方「模型接入与兼容性」要求记录：同一作品版本 v0.3.0、两组统一任务（A 解读 / B 画板）；每家注明模型名称及版本、测试样例、预期结果、运行命令；只统计实测通过者，同一家只计一次。任务 A 实测通过 3 家（DeepSeek / 通义千问 / Kimi），任务 B 实测通过 1 家（DeepSeek）；未配置对应厂商 key 的未实测，不编造结果。",
   "results": [
     {
       "provider": "deepseek",
@@ -51,5 +51,39 @@
       "run_command": "python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider kimi --model kimi-k3",
       "passed": true
     }
-  ]
+  ],
+  "version": "0.3.0",
+  "task_a": {
+    "name": "AI 解读体检报告",
+    "test_sample": "tests/fixtures/bad_bom_project（健康分 51）",
+    "expected_result": "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；API key 不落盘、不篡改体检结果"
+  },
+  "task_b": {
+    "name": "AI 在嘉立创 EDA 中绘制电路",
+    "test_sample": "需求：5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）",
+    "expected_result": "模型输出合法结构化电路 JSON → 本地确定性校验通过 → 真实写入 .eprj3 工程（4 器件/8 导线/8 网络标签）→ 磁盘计数与网表逐引脚核对 0 不一致",
+    "reference_record": "docs/ai_draw_validation.json",
+    "reference_project": "docs/ai_draw_sample/",
+    "results": [
+      {
+        "provider": "deepseek",
+        "vendor": "DeepSeek",
+        "model": "deepseek-chat",
+        "api_model": "deepseek-flash",
+        "model_version": "deepseek-flash（DeepSeek 官方 API；请求模型别名 deepseek-chat，取响应 model 字段）",
+        "run_command": "python -m eprj3_doctor draw \"5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）\" --provider deepseek --project docs/ai_draw_sample --out docs/ai_draw_validation.json",
+        "elapsed_seconds": 1.14,
+        "prompt_tokens": 2199,
+        "completion_tokens": 180,
+        "passed": true,
+        "evidence": "4 器件(C1,D1,J1,R1)/8 导线/8 NET 标签；网表逐引脚核对 0 不一致；check health=97/100"
+      }
+    ],
+    "untested_vendors": [
+      "通义千问",
+      "Kimi",
+      "智谱 GLM",
+      "豆包"
+    ]
+  }
 }

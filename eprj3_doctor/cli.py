@@ -97,6 +97,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("probe", help="探测本机 lceda-pro CLI 是否可用")
     sub.add_parser("selftest", help="对内置示例工程自检，验证安装是否正确")
+    ui = sub.add_parser("webui", help="启动本地可视化 AI 电路工作台（浏览器）")
+    ui.add_argument("--port", type=int, default=8765, help="监听端口（默认 8765）")
+    ui.add_argument("--host", default="127.0.0.1", help="监听地址（默认 127.0.0.1）")
     return parser
 
 
@@ -526,6 +529,9 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_probe(args)
     if args.command == "selftest":
         return cmd_selftest(args)
+    if args.command == "webui":
+        from .webui import main as webui_main
+        return webui_main(["--port", str(args.port), "--host", args.host])
     parser.print_help()
     return 0
 

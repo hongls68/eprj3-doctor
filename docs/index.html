@@ -132,7 +132,7 @@ footer a{color:#7fb0ff}
   <div class="badges">
     <span>开源 · Apache-2.0</span>
     <span>零第三方依赖</span>
-    <span class="ghost">93 测试全通过</span>
+    <span class="ghost">125 测试全通过</span>
     <span class="ghost">CI 7/7 全绿</span>
   </div>
   <p class="topic">面向嘉立创EDA专业版 .eprj3 文件夹工程 · 真实读取、不靠 mock 与预设结果</p>
@@ -144,7 +144,7 @@ footer a{color:#7fb0ff}
   <div class="stat"><b>294<em> 器件</em></b><span>真实四层板原理图解析</span></div>
   <div class="stat"><b>756<em> 连线</em></b><span>COMPONENT/ATTR 三表关联</span></div>
   <div class="stat"><b>3<em> 家</em></b><span>大模型实测通过</span></div>
-  <div class="stat"><b>93<em> 用例</em></b><span>Python 3.9–3.13 矩阵</span></div>
+  <div class="stat"><b>125<em> 用例</em></b><span>Python 3.9–3.13 矩阵</span></div>
 </div></div>
 
 <section id="why"><div class="wrap">
@@ -195,7 +195,7 @@ exit code = <span class="r">1</span>  (1 = ERROR found, as expected)</div>
 
 <section id="model"><div class="wrap">
   <h2><span class="bar"></span>主流模型兼容性实测</h2>
-  <p class="lead">同一作品版本、同一组测试样例（bad_bom_project，健康分 51）实测通过，每家注明模型名称及版本、样例、预期结果与运行命令。详见 <a href="model_compatibility.json">model_compatibility.json</a>。</p>
+  <p class="lead">同一作品版本、同一组测试样例（bad_bom_project，健康分 51）实测通过，每家注明模型名称及版本、样例、预期结果与运行命令。详见 <a href="model_compatibility.md">model_compatibility.md</a> / <a href="model_compatibility.json">model_compatibility.json</a>（任务 A 解读 3 家、任务 B AI 画板 DeepSeek 1 家）。</p>
   <div class="vendors">
     <div class="vendor"><div class="ok">✓ 实测通过</div><div class="name">DeepSeek</div><div class="model">deepseek-chat</div><div class="meta">3.05s · 404/268 tokens</div></div>
     <div class="vendor"><div class="ok">✓ 实测通过</div><div class="name">通义千问</div><div class="model">qwen-plus</div><div class="meta">5.64s · 439/232 tokens</div></div>
@@ -206,7 +206,7 @@ exit code = <span class="r">1</span>  (1 = ERROR found, as expected)</div>
 
 <section id="video"><div class="wrap">
   <h2><span class="bar"></span>演示视频</h2>
-  <p class="lead">94 秒中文口播配音 · 产品发布片风格 · 全程真实运行。</p>
+  <p class="lead">中文口播配音 · 105 秒 · 主体为真实运行的可视化工作台录屏：选模型 → 生成电路 JSON 与本地校验 → 实时原理图 → 一键写入真实 .eprj3 并核对网表（8 引脚 0 不一致）。</p>
   <div class="video"><video controls preload="metadata" poster=""
     src="demo-real-terminal.mp4"></video></div>
 </div></section>
@@ -217,10 +217,11 @@ exit code = <span class="r">1</span>  (1 = ERROR found, as expected)</div>
   <div class="code">pip install git+https://github.com/hongls68/eprj3-doctor.git
 eprj3-doctor selftest                          <span class="g"># 安装自检 → SELFTEST OK</span>
 eprj3-doctor check tests/fixtures/bad_bom_project   <span class="r"># 坏 BOM 检出 → 退出码 1</span>
-eprj3-doctor check tests/fixtures/real_project      <span class="g"># 真实四层板 294 器件 → 通过</span></div>
+eprj3-doctor check tests/fixtures/real_project      <span class="g"># 真实四层板 294 器件 → 通过</span>
+eprj3-doctor webui                                  <span class="g"># 打开可视化工作台：选模型 → 生成 → 真实落图</span></div>
   <div style="margin-top:24px;display:flex;gap:14px;flex-wrap:wrap">
     <a class="pill" href="https://github.com/hongls68/eprj3-doctor" target="_blank">查看开源仓库</a>
-    <a class="pill" style="background:var(--navy)" href="https://github.com/hongls68/eprj3-doctor/blob/main/验收表.md" target="_blank">验收表 A1–A17</a>
+    <a class="pill" style="background:var(--navy)" href="https://github.com/hongls68/eprj3-doctor/blob/main/验收表.md" target="_blank">验收表 A1–A22</a>
   </div>
 </div></section>
 

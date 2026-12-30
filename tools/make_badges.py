@@ -36,10 +36,10 @@ README = ROOT / "README.md"
 PAGES_BASE = "https://hongls68.github.io/eprj3-doctor/assets/badges"
 
 # 与 eprj3_doctor.__version__ / CI 实测保持一致；改动后同步此处与 README。
-VERSION = "v0.2.2"
+VERSION = "v0.3.0"
 PYTHON = "3.9 | 3.11 | 3.13"
 LICENSE = "Apache-2.0"
-TESTS = "93 passed"
+TESTS = "125 passed"
 DEMO = "在线主页"
 
 LABEL_BG = "#555555"

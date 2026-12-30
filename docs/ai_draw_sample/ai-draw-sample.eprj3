@@ -2,8 +2,8 @@
   "name": "ai-draw-sample",
   "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
   "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
-  "created_at": "2026-12-28 22:25:34",
-  "updated_at": "2026-12-28 22:25:34",
+  "created_at": "2026-12-30 21:07:06",
+  "updated_at": "2026-12-30 21:07:06",
   "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
   "content": "5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）",
   "archive": false,
@@ -13,53 +13,53 @@
   "g_ticket": 1,
   "boards": [],
   "block_symbol_attrs_groups": {},
-  "default_sheet": "50de9c97d55eba4e",
+  "default_sheet": "579a99482a1d1ceb",
   "branch_uuid": "",
   "pcb_count": 0,
   "format": "folder",
   "profile": {
     "boards": {
-      "726ec255e69a8ce5": {
-        "uuid": "726ec255e69a8ce5",
+      "bfd8835074791fb3": {
+        "uuid": "bfd8835074791fb3",
         "title": "Board1",
         "zIndex": 1
       }
     },
     "schematics": {
-      "edc80e291ff3f583": {
-        "uuid": "edc80e291ff3f583",
+      "f598cb5038794edf": {
+        "uuid": "f598cb5038794edf",
         "name": "Schematic1",
-        "board": "726ec255e69a8ce5",
+        "board": "bfd8835074791fb3",
         "source": "",
-        "version": "1798467946736",
-        "updateTime": 1798467946736
+        "version": "1798636041358",
+        "updateTime": 1798636041358
       }
     },
     "sheets": {
-      "6036f618368808ef": {
-        "uuid": "6036f618368808ef",
+      "2f2ceda2aef3f0d7": {
+        "uuid": "2f2ceda2aef3f0d7",
         "title": "P1",
-        "schematic_uuid": "edc80e291ff3f583",
+        "schematic_uuid": "f598cb5038794edf",
         "zIndex": 1,
         "source": "",
-        "version": "1798467946736",
-        "updateTime": 1798467946736
+        "version": "1798636041358",
+        "updateTime": 1798636041358
       }
     },
     "pcbs": {
-      "b6f524a0b6b4594c": {
-        "uuid": "b6f524a0b6b4594c",
+      "2950024a9b0b32d0": {
+        "uuid": "2950024a9b0b32d0",
         "title": "PCB1",
-        "board": "726ec255e69a8ce5",
+        "board": "bfd8835074791fb3",
         "parent_uuid": "",
         "source": "",
-        "version": "1798467941717",
-        "updateTime": 1798467941717
+        "version": "1798636034952",
+        "updateTime": 1798636034952
       }
     },
     "panels": {
-      "cd46729450b746b1": {
-        "uuid": "cd46729450b746b1",
+      "94399bdb65b073bc": {
+        "uuid": "94399bdb65b073bc",
         "title": "Panel1",
         "zIndex": null
       }
@@ -72,7 +72,7 @@
     "simulations": {}
   },
   "config": {
-    "defaultSheet": "50de9c97d55eba4e",
+    "defaultSheet": "579a99482a1d1ceb",
     "settings": {
       "UNIVERSAL": {
         "dataType": "UNIVERSAL",

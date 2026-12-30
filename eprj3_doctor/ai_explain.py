@@ -78,9 +78,10 @@ class AIResult:
     elapsed_seconds: float
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    api_model: str = ""  # API 响应体里的 model 字段（真实在线版本，可能不同于请求别名）
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out = {
             "provider": self.provider,
             "vendor": self.vendor,
             "model": self.model,
@@ -89,6 +90,9 @@ class AIResult:
             "prompt_tokens": self.prompt_tokens,
             "completion_tokens": self.completion_tokens,
         }
+        if self.api_model:
+            out["api_model"] = self.api_model
+        return out
 
 
 def build_prompt(report: Report, max_findings: int = 25) -> str:
@@ -180,6 +184,7 @@ def explain(report: Report, provider: str = "deepseek",
         elapsed_seconds=elapsed,
         prompt_tokens=usage.get("prompt_tokens", 0),
         completion_tokens=usage.get("completion_tokens", 0),
+        api_model=str(body.get("model") or ""),
     )
 
 
@@ -199,11 +204,15 @@ def build_validation_record(
     sample = os.path.basename(report.project_root.rstrip("/\\")) or report.project_root
     enriched = []
     for r in results:
+        api_model = r.get("api_model") or ""
+        version = (
+            f"{api_model}（{r['vendor']} 官方 API；请求模型别名 {r['model']}，取响应 model 字段）"
+            if api_model and api_model != r["model"]
+            else f"{r['model']}（{r['vendor']} 官方 API 模型别名；以响应 model 字段为准）"
+        )
         enriched.append({
             **r,
-            "model_version": (
-                f"{r['model']}（{r['vendor']} 官方 API 模型别名；以调用时在线模型为准）"
-            ),
+            "model_version": version,
             "test_sample": sample,
             "expected_result": (
                 "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；"

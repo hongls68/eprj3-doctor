@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eprj3-doctor · AI 电路工作台</title>
+<style>
+:root{
+  --blue:#2563eb; --blue-d:#1d4ed8; --navy:#0b1f3a; --ink:#16233a;
+  --gray:#64748b; --line:#e2e8f0; --pale:#f1f5fb; --green:#16a34a;
+  --amber:#d97706; --red:#dc2626; --white:#fff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pale);color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC",Segoe UI,sans-serif;font-size:17px}
+.top{background:var(--white);border-bottom:2px solid var(--line);height:96px;
+  display:flex;align-items:center;padding:0 36px;gap:18px}
+.logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--blue),#60a5fa);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:26px;
+  box-shadow:0 8px 20px rgba(37,99,235,.24)}
+.brand{font-size:28px;font-weight:800;letter-spacing:-.5px}
+.sub{color:var(--gray);font-size:15px;margin-top:2px}
+.tag{margin-left:auto;background:var(--navy);color:#fff;padding:11px 22px;border-radius:999px;
+  font-size:17px;font-weight:600}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:20px 36px 0}
+.metric{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 20px;
+  display:flex;align-items:baseline;gap:10px;box-shadow:0 2px 8px rgba(15,23,42,.03)}
+.metric b{font-size:30px;color:var(--blue);font-weight:800}
+.metric span{color:var(--gray);font-size:15px}
+.wrap{display:grid;grid-template-columns:600px 1fr;gap:20px;padding:20px 36px 28px;min-height:780px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;
+  box-shadow:0 4px 18px rgba(15,23,42,.04)}
+h2{margin:0 0 16px;font-size:21px;font-weight:800;display:flex;align-items:center;gap:10px}
+h2 .num{width:30px;height:30px;border-radius:9px;background:var(--blue);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+.label{font-size:15px;font-weight:700;color:var(--gray);margin:14px 0 9px}
+.providers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.prov{border:2px solid var(--line);border-radius:13px;padding:11px 12px;cursor:pointer;
+  transition:.15s;background:#fff;text-align:left}
+.prov:hover{border-color:#93c5fd}
+.prov.on{border-color:var(--blue);background:#eff6ff;box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+.prov .pn{font-weight:800;font-size:16px}
+.prov .pm{font-size:12px;color:var(--gray);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:5px}
+.dot.off{background:#cbd5e1}
+textarea{width:100%;height:96px;border:2px solid var(--line);border-radius:13px;padding:12px 14px;
+  font-size:16px;font-family:inherit;resize:none;outline:none;color:var(--ink)}
+textarea:focus{border-color:var(--blue)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--pale);border:1px solid var(--line);border-radius:999px;padding:6px 13px;
+  font-size:13px;cursor:pointer;color:var(--ink)}
+.chip:hover{background:#dbeafe;border-color:var(--blue)}
+.btn{width:100%;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:800;
+  cursor:pointer;margin-top:16px;transition:.15s}
+.btn.primary{background:var(--blue);color:#fff;box-shadow:0 8px 20px rgba(37,99,235,.25)}
+.btn.primary:hover{background:var(--blue-d)}
+.btn.primary:disabled{opacity:.6;cursor:wait}
+.btn.ghost{background:var(--navy);color:#fff}
+.btn.ghost:disabled{opacity:.35;cursor:not-allowed}
+.steps{margin-top:18px;display:flex;flex-direction:column;gap:9px}
+.step{display:flex;align-items:center;gap:12px;padding:10px 13px;border-radius:11px;
+  background:var(--pale);font-size:15px;color:var(--gray)}
+.step .ico{width:24px;height:24px;border-radius:50%;border:2px solid #cbd5e1;flex:none;
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.step.act{background:#eff6ff;color:var(--blue);font-weight:700}
+.step.act .ico{border-color:var(--blue);animation:pulse 1s infinite}
+.step.ok{background:#f0fdf4;color:#15803d;font-weight:700}
+.step.ok .ico{background:var(--green);border-color:var(--green);color:#fff}
+.step.bad{background:#fef2f2;color:var(--red);font-weight:700}
+.step.bad .ico{background:var(--red);border-color:var(--red);color:#fff}
+@keyframes pulse{50%{opacity:.35}}
+.board{display:flex;flex-direction:column;gap:16px;height:100%}
+.board-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.badge{background:var(--pale);border:1px solid var(--line);border-radius:999px;padding:7px 14px;
+  font-size:14px;font-weight:700;color:var(--gray)}
+.badge.ok{background:#f0fdf4;border-color:#bbf7d0;color:var(--green)}
+.badge.info{background:#eff6ff;border-color:#bfdbfe;color:var(--blue)}
+.svgbox{background:#fbfdff;border:1px solid var(--line);border-radius:14px;height:440px;
+  position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.svgbox svg{width:100%;height:100%}
+.wire{stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:120;stroke-dashoffset:120;animation:draw .65s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.cmp,.lbl{animation:fadeIn .45s ease-out both}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.placeholder{color:var(--gray);font-size:17px;text-align:center;line-height:1.9}
+.gridbg{background-image:linear-gradient(#e8eef7 1px,transparent 1px),
+  linear-gradient(90deg,#e8eef7 1px,transparent 1px);background-size:24px 24px}
+.bottom{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.mini{background:var(--pale);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.mini h3{margin:0 0 10px;font-size:15px;color:var(--gray)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)}
+th{color:var(--gray);font-weight:700}
+.kv{font-size:14px;line-height:1.9}
+.kv b{color:var(--blue)}
+.kv .ok{color:var(--green);font-weight:700}
+.kv .err{color:var(--red);font-weight:700}
+.log{font-size:13px;color:var(--gray);line-height:1.7;margin-top:8px;max-height:88px;overflow:auto}
+.foot{text-align:center;color:var(--gray);font-size:13px;padding:0 36px 22px}
+#cursor{position:fixed;left:0;top:0;width:26px;height:26px;z-index:99;pointer-events:none;
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.30));transform:translate(1100px,600px);opacity:0}
+#cursor.on{opacity:1}
+#ripple{position:fixed;width:16px;height:16px;border-radius:50%;z-index:98;pointer-events:none;
+  background:rgba(37,99,235,.45);transform:translate(-50%,-50%) scale(0);opacity:0}
+#ripple.on{animation:rip .5s ease-out}
+@keyframes rip{0%{transform:translate(-50%,-50%) scale(0);opacity:.8}
+  100%{transform:translate(-50%,-50%) scale(5.5);opacity:0}}
+.prov.hov{transform:translateY(-2px);box-shadow:0 8px 18px rgba(37,99,235,.16)}
+.btn.primary.clicked{transform:scale(.985)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">E</div>
+  <div><div class="brand">eprj3-doctor</div>
+    <div class="sub">v0.3.0 · 嘉立创 EDA 工程体检 + AI 画电路工作台</div></div>
+  <div class="tag">#嘉立创EDA AI生态热身赛</div>
+</header>
+<div class="metrics">
+  <div class="metric"><b>294</b><span>官方四层板真实器件</span></div>
+  <div class="metric"><b>756</b><span>静态解析连线</span></div>
+  <div class="metric"><b>125</b><span>单元测试全通过</span></div>
+  <div class="metric"><b>97</b><span>示例工程健康分</span></div>
+</div>
+<div class="wrap">
+  <section class="card">
+    <h2><span class="num">1</span>选择 AI 模型 · 描述电路需求</h2>
+    <div class="label">模型厂商（同一任务可切换对比兼容性）</div>
+    <div class="providers" id="providers"></div>
+    <div class="label">电路需求</div>
+    <textarea id="req">5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）</textarea>
+    <div class="chips">
+      <div class="chip" data-req="5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）">5V 电源 + LED 指示</div>
+      <div class="chip" data-req="5V 输入经 100uF 电解电容滤波，再由 2 脚 XH-2A 接口输出">电源滤波电路</div>
+      <div class="chip" data-req="用 2 脚 XH-2A 接口接入 5V，经 100nF 去耦电容后驱动红色 LED 与限流电阻">去耦 + LED 驱动</div>
+    </div>
+    <button class="btn primary" id="gen">生成电路 JSON · 本地确定性校验</button>
+    <button class="btn ghost" id="write" disabled>通过官方源数据 API 写入真实 .eprj3 工程</button>
+    <div class="steps">
+      <div class="step" id="s1"><span class="ico">1</span><span>模型输出结构化电路 JSON</span></div>
+      <div class="step" id="s2"><span class="ico">2</span><span>本地守门：坐标 / 重叠 / 短路 / 引脚几何校验</span></div>
+      <div class="step" id="s3"><span class="ico">3</span><span>官方源数据 API 写入立创器件、导线与网络标签</span></div>
+      <div class="step" id="s4"><span class="ico">4</span><span>磁盘 .esch2 与 .enet 网表逐引脚核验</span></div>
+    </div>
+  </section>
+  <section class="card board">
+    <h2><span class="num">2</span>原理图实时预览 · 真实数据驱动</h2>
+    <div class="board-top" id="badges">
+      <span class="badge">等待生成</span>
+    </div>
+    <div class="svgbox gridbg" id="svgbox">
+      <div class="placeholder">选择模型与需求后点击「生成电路 JSON」<br>这里会根据真实生成结果绘制原理图与网络标签</div>
+    </div>
+    <div class="bottom">
+      <div class="mini"><h3>器件清单（立创编号 / 引脚）</h3>
+        <table><thead><tr><th>位号</th><th>器件</th><th>立创编号</th><th>引脚</th></tr></thead>
+        <tbody id="parts"><tr><td colspan="4" style="color:#94a3b8">—</td></tr></tbody></table>
+      </div>
+      <div class="mini"><h3>校验与落图结论</h3>
+        <div class="kv" id="verdict">等待 AI 生成…</div>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="foot">开源仓库 github.com/hongls68/eprj3-doctor · 零第三方依赖 · 真实运行，无 mock、无预设结果</div>
+<script>
+let meta = null, selected = "deepseek", lastResult = null;
+const $ = id => document.getElementById(id);
+const NET_COLORS = ["#2563eb","#16a34a","#ea580c","#9333ea","#0891b2","#db2777","#ca8a04"];
+
+function step(id, state){
+  const el = $(id), ico = el.querySelector(".ico");
+  el.className = "step " + state;
+  ico.textContent = state === "ok" ? "✓" : state === "bad" ? "!" : id.slice(1);
+}
+function setSteps(states){ ["s1","s2","s3","s4"].forEach((k,i)=>step(k, states[i]||"")); }
+
+async function api(path, body){
+  const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify(body||{})});
+  return await r.json();
+}
+function esc(s){ return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function renderProviders(){
+  $("providers").innerHTML = meta.providers.map(p =>
+    `<div class="prov ${p.id===selected?"on":""}" data-id="${p.id}">
+      <div class="pn"><span class="dot ${p.ready?"":"off"}"></span>${esc(p.name)}</div>
+      <div class="pm">${esc(p.model)} · ${p.ready?"已配置":"未配置 Key"}</div>
+    </div>`).join("");
+  document.querySelectorAll(".prov").forEach(el=>el.onclick=()=>{
+    selected = el.dataset.id; renderProviders();
+  });
+}
+document.querySelectorAll(".chip").forEach(el=>el.onclick=()=>{ $("req").value = el.dataset.req; });
+
+function drawSVG(layout, circuit){
+  const comps = layout.components, wires = layout.wires;
+  const CW = 128, CH = 76, STUB = 30, SPREAD = 1.42;
+  const rawC = comps.map(c => ({c, x:(c.bbox[0]+c.bbox[2])/2, y:(c.bbox[1]+c.bbox[3])/2}));
+  const mx = rawC.reduce((a,o)=>a+o.x,0)/rawC.length, my = rawC.reduce((a,o)=>a+o.y,0)/rawC.length;
+  const centers = rawC.map(o => ({c:o.c, cx:mx+(o.x-mx)*SPREAD, cy:my+(o.y-my)*1.2}));
+  const labelW = n => Math.max(56, n.length * 14 + 30);
+  const maxLW = Math.max(56, ...wires.map(w => labelW(w.net)));
+  const padX = CW/2 + STUB + maxLW + 46, padY = CH/2 + 40;
+  const minX = Math.min(...centers.map(o=>o.cx)) - padX;
+  const maxX = Math.max(...centers.map(o=>o.cx)) + padX;
+  const minY = Math.min(...centers.map(o=>o.cy)) - padY;
+  const maxY = Math.max(...centers.map(o=>o.cy)) + padY;
+  const nets = [...new Set(wires.map(w=>w.net))];
+  const netCol = n => NET_COLORS[Math.max(0, nets.indexOf(n)) % NET_COLORS.length];
+  let s = `<svg viewBox="${minX} ${minY} ${maxX-minX} ${maxY-minY}" xmlns="http://www.w3.org/2000/svg">`;
+  s += `<defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse">
+    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e8eef7" stroke-width="1.2"/></pattern></defs>
+    <rect x="${minX}" y="${minY}" width="${maxX-minX}" height="${maxY-minY}" fill="url(#g)"/>`;
+
+  const pinPos = {};
+  centers.forEach(({c, cx, cy}, idx) => {
+    // 同一侧的多个引脚沿边分布，避免重叠
+    const sideCount = {};
+    c.pins.forEach(p => { sideCount[p.side] = (sideCount[p.side] || 0) + 1; });
+    const sideIdx = {};
+    s += `<g class="cmp" style="animation-delay:${0.1*idx}s">
+      <rect x="${cx-CW/2}" y="${cy-CH/2}" width="${CW}" height="${CH}" rx="13"
+        fill="#ffffff" stroke="#0b1f3a" stroke-width="3"/>
+      <text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="27" font-weight="800"
+        fill="#0b1f3a">${esc(c.designator)}</text>
+      <text x="${cx}" y="${cy+23}" text-anchor="middle" font-size="14"
+        fill="#64748b">${esc(c.lcsc)}</text></g>`;
+    c.pins.forEach(p => {
+      const k = sideIdx[p.side] = (sideIdx[p.side] || 0);
+      sideIdx[p.side] = k + 1;
+      const n = sideCount[p.side];
+      const off = n === 1 ? 0 : (k - (n - 1) / 2) * 34;
+      let px, py;
+      if (p.side === "left") { px = cx - CW/2; py = cy + off; }
+      else if (p.side === "right") { px = cx + CW/2; py = cy + off; }
+      else if (p.side === "top") { px = cx + off; py = cy - CH/2; }
+      else { px = cx + off; py = cy + CH/2; }
+      pinPos[p.ref] = {x:px, y:py, side:p.side};
+      const dir = p.side === "left" ? -1 : 1;
+      s += `<circle cx="${px}" cy="${py}" r="5.5" fill="${netCol(p.net)}" stroke="#fff" stroke-width="2"/>`;
+      s += `<text x="${px + dir*8}" y="${py - 7}"
+        text-anchor="${dir < 0 ? "end" : "start"}" font-size="13" font-weight="700"
+        fill="#475569">${esc(p.number)}</text>`;
+    });
+  });
+
+  let wi = 0;
+  wires.forEach(w => {
+    const pp = pinPos[w.designator + "." + w.pin];
+    if (!pp) return;
+    const col = netCol(w.net), lw = labelW(w.net);
+    const dir = pp.side === "left" ? -1 : 1;
+    const x1 = pp.x + dir * 4, x2 = pp.x + dir * (STUB + 4);
+    s += `<line class="wire" x1="${x1}" y1="${pp.y}" x2="${x2}" y2="${pp.y}" stroke="${col}"
+      style="animation-delay:${0.42 + wi*0.09}s"/>`;
+    const bx = dir < 0 ? x2 - lw : x2;
+    s += `<g class="lbl" style="animation-delay:${0.55 + wi*0.09}s">
+      <rect x="${bx}" y="${pp.y-15}" width="${lw}" height="30" rx="9" fill="${col}"/>
+      <text x="${bx + lw/2}" y="${pp.y+6}" text-anchor="middle" font-size="16"
+        font-weight="800" fill="#fff">${esc(w.net)}</text></g>`;
+    wi++;
+  });
+  s += "</svg>";
+  $("svgbox").innerHTML = s;
+  $("parts").innerHTML = comps.map(c=>`<tr><td><b>${esc(c.designator)}</b></td>
+    <td>${esc(c.name)}</td><td>${esc(c.lcsc)}</td><td>${c.pins.map(p=>esc(p.number)).join(", ")}</td></tr>`).join("");
+}
+
+$("gen").onclick = async ()=>{
+  const req = $("req").value.trim();
+  if(!req) return;
+  $("gen").disabled = true; $("write").disabled = true;
+  setSteps(["act","","",""]);
+  $("log").textContent = "正在调用 " + selected + " 官方 API 生成电路 JSON…";
+  try{
+    const r = await api("/api/draw", {request:req, provider:selected});
+    if(!r.ok){ throw new Error(r.error||"生成失败"); }
+    const res = r.result;
+    lastResult = res;
+    const v = res.validation;
+    const prov = meta.providers.find(p=>p.id===selected);
+    step("s1","ok"); step("s2", v.passed?"ok":"bad");
+    $("badges").innerHTML = `
+      <span class="badge info">${esc(prov.name)} · ${esc(res.api_model||res.model)}</span>
+      <span class="badge">${v.summary.components||0} 器件</span>
+      <span class="badge">${v.summary.wires||0} 导线</span>
+      <span class="badge">${v.summary.nets||0} 网络</span>
+      <span class="badge ${v.passed?"ok":""}">${v.passed?"本地校验通过":"校验未通过"}</span>`;
+    if(v.passed && res.layout){
+      drawSVG(res.layout, res.circuit);
+      $("verdict").innerHTML = `模型耗时 <b>${res.elapsed_seconds}s</b> · Tokens <b>${res.prompt_tokens}/${res.completion_tokens}</b><br>
+        <span class="ok">本地确定性校验通过</span>：引脚几何、坐标边界、器件重叠与短路检查全部合格。<br>
+        可继续点击「写入真实 .eprj3 工程」完成落图与网表核验。`;
+      $("write").disabled = false;
+    } else {
+      $("verdict").innerHTML = `<span class="err">校验拦截</span>：` +
+        v.errors.map(e=>esc(e.code+" "+e.message)).join("；");
+    }
+    $("log").textContent = "已收到真实模型响应，校验器完成检查。";
+  }catch(e){
+    setSteps(["bad","","",""]); $("log").textContent = "错误：" + e.message;
+  }finally{ $("gen").disabled = false; }
+};
+
+$("write").onclick = async ()=>{
+  $("write").disabled = true;
+  setSteps(["ok","ok","act",""]);
+  $("log").textContent = "正在通过源数据 API 创建工程并放置器件…";
+  const r = await api("/api/write", {name:"ai-draw-sample", force:true, target_dir:"docs/ai_draw_sample"});
+  const ev = r.evidence||{}, st = ev.steps||{};
+  const disk = st.disk||{}, net = st.netlist||{};
+  const ok = r.ok && ev.ok;
+  step("s3", ok?"ok":"bad"); step("s4", ok?"ok":"bad");
+  $("log").innerHTML = (r.steps||[]).map(esc).join("<br>") + (r.error?`<br><span style="color:#dc2626">${esc(r.error)}</span>`:"");
+  if(ok){
+    $("badges").innerHTML += `<span class="badge ok">真实落图成功</span>`;
+    $("verdict").innerHTML = `<span class="ok">写入真实 .eprj3 工程成功</span><br>
+      磁盘核验：${disk.components||0} 器件 / ${disk.wires||0} 导线 / ${disk.net_attrs||0} 网络标签<br>
+      网表逐引脚核对：<b>${Object.keys(net.pin_nets||{}).length} 引脚 / ${(net.mismatches||[]).length} 处不一致</b><br>
+      工程路径：<b>${esc((ev.eprj3_path||"").split("\\").slice(-3).join("\\"))}</b>`;
+  } else {
+    $("verdict").innerHTML = `<span class="err">落图失败</span>：${esc(r.error||"请检查 lceda-pro CLI")}`;
+  }
+};
+
+/* ---------- 演示模式（?demo=1）：平滑光标 + 真实点击，不改任何业务逻辑 ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function mark(stage){
+  try{ await api("/api/mark", {stage}); }catch(e){}
+}
+async function demoRun(){
+  const cur = document.createElement("div"); cur.id = "cursor";
+  cur.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2 L4 20 L9 15.2 L12.4 22 L15 20.8 L11.6 14 L18.5 14 Z" fill="#0b1f3a" stroke="#fff" stroke-width="1.6"/></svg>';
+  const rip = document.createElement("div"); rip.id = "ripple";
+  document.body.append(cur, rip);
+  const move = async (el, ms=750) => {
+    const r = el.getBoundingClientRect();
+    cur.style.transition = `transform ${ms}ms cubic-bezier(.22,.61,.36,1)`;
+    cur.style.transform = `translate(${r.left + r.width*0.5 - 4}px, ${r.top + r.height*0.5 - 4}px)`;
+    await sleep(ms + 120);
+  };
+  const clickFx = async (el) => {
+    const r = el.getBoundingClientRect();
+    rip.style.left = (r.left + r.width/2) + "px";
+    rip.style.top = (r.top + r.height/2) + "px";
+    rip.classList.add("on"); setTimeout(()=>rip.classList.remove("on"), 520);
+    el.click();
+    await sleep(180);
+  };
+  cur.classList.add("on");
+  await mark("start");
+  await sleep(500);
+  // 1) 浏览模型厂商卡片，选中 DeepSeek
+  const provs = [...document.querySelectorAll(".prov")];
+  const kimi = provs.find(p => p.dataset.id === "kimi") || provs[0];
+  const deep = provs.find(p => p.dataset.id === "deepseek") || provs[0];
+  await move(kimi, 800); kimi.classList.add("hov"); await sleep(550); kimi.classList.remove("hov");
+  await move(deep, 600); await clickFx(deep); await sleep(1900);
+  await mark("model");
+  // 2) 点击生成，等待真实模型返回 + 本地校验
+  await move($("gen"), 800); await sleep(450);
+  await clickFx($("gen"));
+  for(let i=0;i<150;i++){ if(!$("write").disabled || $("log").textContent.startsWith("错误")) break; await sleep(100); }
+  await mark("draw_done");
+  await sleep(4600);
+  // 3) 点击写入真实 .eprj3，等待落盘与网表核验
+  if(!$("write").disabled){
+    await move($("write"), 850); await sleep(450);
+    await clickFx($("write"));
+    for(let i=0;i<900;i++){
+      const s4 = $("s4").className;
+      if(s4.includes("ok") || s4.includes("bad")) break;
+      await sleep(100);
+    }
+    await mark("write_done");
+    await sleep(4600);
+  }
+  await mark("end");
+}
+(async ()=>{
+  if (location.search.includes("probe")) {
+    document.title = `${innerWidth}x${innerHeight} dpr${devicePixelRatio}`;
+  }
+  const r = await fetch("/api/meta").then(x=>x.json());
+  meta = r; renderProviders();
+  if (location.search.includes("demo")) demoRun();
+})();
+</script>
+</body>
+</html>

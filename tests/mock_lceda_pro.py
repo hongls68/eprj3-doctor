@@ -370,11 +370,8 @@ def main() -> int:
             value = {"passed": True, "violationCount": 0, "violations": []}
         elif "eprj3-draw-paths" in code:
             state = _load_draw_state()
-            base = state.get("projectsDir")
-            if base:
-                value = {"projects": [base]}
-            else:
-                value = {"projects": [str(Path.home() / "Documents" / "LCEDA-Pro" / "projects")]}
+            base, _isolated = _mock_projects_dir(state)
+            value = {"projects": [base]}
         elif "eprj3-draw-create" in code:
             value = _mock_draw_create(code)
         elif "eprj3-draw-info" in code:
