@@ -391,11 +391,15 @@ for (const c of P.components) {
       libraryUuid: c.libraryUuid, name: c.name, x: c.x, y: c.y,
       designator: c.designator, rotation: c.rotation, mirror: false
     }));
-  } catch (e) { addRes = { ok: false, error: { code: 'THROWN', message: String(e && e.message || e) } }; }
+  } catch (e) {
+    addRes = { ok: false, error: { code: 'THROWN', message: String(e && e.message || e) } };
+  }
   if (!addRes || addRes.ok !== true || !addRes.value || !addRes.value.primitiveId) {
     errors.push('add ' + c.designator + ': ' + errOf(addRes));
     compFailed = true;
-    steps.components.push({ designator: c.designator, added: false, error: (addRes && addRes.error) || null });
+    steps.components.push({
+      designator: c.designator, added: false, error: (addRes && addRes.error) || null
+    });
     continue;
   }
   const pid = addRes.value.primitiveId;
@@ -404,7 +408,9 @@ for (const c of P.components) {
     updRes = await __EDA__.sch_SourcePrimitiveComponent.update(Object.assign({}, base, {
       primitiveId: pid, properties: c.properties
     }));
-  } catch (e) { updRes = { ok: false, error: { code: 'THROWN', message: String(e && e.message || e) } }; }
+  } catch (e) {
+    updRes = { ok: false, error: { code: 'THROWN', message: String(e && e.message || e) } };
+  }
   if (!updRes || updRes.ok !== true) {
     errors.push('update ' + c.designator + ': ' + errOf(updRes));
     compFailed = true;
@@ -422,7 +428,9 @@ if (!compFailed) {
       wRes = await __EDA__.sch_SourcePrimitiveWire.add(Object.assign({}, base, {
         line: w.line, net: w.net
       }));
-    } catch (e) { wRes = { ok: false, error: { code: 'THROWN', message: String(e && e.message || e) } }; }
+    } catch (e) {
+      wRes = { ok: false, error: { code: 'THROWN', message: String(e && e.message || e) } };
+    }
     if (!wRes || wRes.ok !== true) {
       errors.push('wire ' + w.net + ' ' + JSON.stringify(w.line) + ': ' + errOf(wRes));
       steps.wires.push({ net: w.net, ok: false, error: (wRes && wRes.error) || null });
@@ -442,7 +450,8 @@ try {
   const pr = await __EDA__.sch_SourceDocument.waitForPersistReady({
     projectId: P.projectId, timeoutMs: P.persistTimeoutMs || 60000
   });
-  steps.persist = (pr && pr.ok === true) ? pr.value : { ok: false, error: (pr && pr.error) || null };
+  steps.persist = (pr && pr.ok === true)
+    ? pr.value : { ok: false, error: (pr && pr.error) || null };
   if (!pr || pr.ok !== true) errors.push('persist: ' + errOf(pr));
 } catch (e) {
   steps.persist = { ok: false, error: String(e && e.message || e) };

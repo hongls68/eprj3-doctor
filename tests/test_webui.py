@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """可视化工作台（webui）单元测试：不启动端口、不发网络请求，只验证接口层真实逻辑。"""
 from __future__ import annotations
 
@@ -42,7 +41,8 @@ class WebUiTests(unittest.TestCase):
     def test_static_page_has_key_controls(self) -> None:
         page = os.path.join(webui.STATIC, "index.html")
         self.assertTrue(os.path.isfile(page))
-        html = open(page, encoding="utf-8").read()
+        with open(page, encoding="utf-8") as fh:
+            html = fh.read()
         for token in ("/api/meta", "/api/draw", "/api/write", "svgbox"):
             self.assertIn(token, html)
 

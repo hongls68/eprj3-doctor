@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """eprj3-doctor 可视化工作台（零第三方依赖，仅 Python 标准库）。
 
 把 draw / check 的真实能力包装成一个本地浏览器界面：
@@ -80,7 +79,8 @@ def handle_api(path: str, body: dict[str, Any]) -> dict[str, Any]:
             # 绝不静默换成模板或绕过校验。
             outcome: draw.DrawOutcome | None = None
             attempt = 0
-            for attempt in range(1, 3):
+            while attempt < 2:
+                attempt += 1
                 outcome = draw.generate_and_validate(
                     req, provider=provider,
                     api_key=body.get("api_key") or None,
@@ -136,6 +136,7 @@ def handle_api(path: str, body: dict[str, Any]) -> dict[str, Any]:
         if not target or not os.path.isdir(target):
             return {"ok": False, "error": f"工程目录不存在: {target}"}
         from pathlib import Path
+
         from .cli import _run_report
         try:
             report = _run_report(Path(target))

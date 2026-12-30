@@ -46,31 +46,69 @@ def _save_draw_state(state: dict) -> None:
 
 
 # mock 器件库：够覆盖测试电路的若干器件（引脚几何与真机目录一致）
+_LIB = "0819f05c000000000000000000000001"
 _MOCK_DEVICES = {
-    "C25804": {"name": "0603WAF1002T5E", "libraryUuid": "0819f05c000000000000000000000001",
-               "symbol": {"uuid": "e23085a8f904493eb2ce369cbc1b267c", "libraryUuid": "0819f05c000000000000000000000001"},
-               "footprintName": None,
-               "otherProperty": {"LCSC Part Name": "厚膜电阻 10kΩ ±1% 100mW", "Supplier Part": "C25804",
-                                 "Manufacturer": "UNI-ROYAL(厚声)", "Manufacturer Part": "0603WAF1002T5E",
-                                 "Supplier Footprint": "0603", "Add into BOM": "yes", "Convert to PCB": "yes",
-                                 "Symbol": "e23085a8f904493eb2ce369cbc1b267c", "Designator": "R?",
-                                 "Footprint": "50b4943912284dab97752312e589e9e2", "Type": "厚膜电阻",
-                                 "Value": "10kΩ", "Tolerance": "±1%", "Name": "={Value}"}},
-    "C14663": {"name": "CC0603KRX7R9BB104", "libraryUuid": "0819f05c000000000000000000000001",
-               "symbol": {"uuid": "061a2c80f904493eb2ce369cbc1b267c", "libraryUuid": "0819f05c000000000000000000000001"},
-               "footprintName": None,
-               "otherProperty": {"LCSC Part Name": "100nF ±10% 50V", "Supplier Part": "C14663",
-                                 "Footprint": "aa11", "Designator": "C?", "Value": "100nF"}},
-    "C2908600": {"name": "XH-2A", "libraryUuid": "0819f05c000000000000000000000001",
-                 "symbol": {"uuid": "971b4cb6f904493eb2ce369cbc1b267c", "libraryUuid": "0819f05c000000000000000000000001"},
-                 "footprintName": None,
-                 "otherProperty": {"LCSC Part Name": "1x2P 间距:2.5mm 直插 系列:XH", "Supplier Part": "C2908600",
-                                   "Footprint": "bb22", "Designator": "J?", "Name": "={Manufacturer Part}"}},
-    "C2286": {"name": "KT-0603R", "libraryUuid": "0819f05c000000000000000000000001",
-              "symbol": {"uuid": "bcddfae8744546fc94f42ec3b23dc337", "libraryUuid": "0819f05c000000000000000000000001"},
-              "footprintName": None,
-              "otherProperty": {"LCSC Part Name": "0603 红灯 高亮", "Supplier Part": "C2286",
-                                "Footprint": "cc33", "Designator": "LED?", "Name": "={Manufacturer Part}"}},
+    "C25804": {
+        "name": "0603WAF1002T5E",
+        "libraryUuid": _LIB,
+        "symbol": {"uuid": "e23085a8f904493eb2ce369cbc1b267c", "libraryUuid": _LIB},
+        "footprintName": None,
+        "otherProperty": {
+            "LCSC Part Name": "厚膜电阻 10kΩ ±1% 100mW",
+            "Supplier Part": "C25804",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Manufacturer Part": "0603WAF1002T5E",
+            "Supplier Footprint": "0603",
+            "Add into BOM": "yes",
+            "Convert to PCB": "yes",
+            "Symbol": "e23085a8f904493eb2ce369cbc1b267c",
+            "Designator": "R?",
+            "Footprint": "50b4943912284dab97752312e589e9e2",
+            "Type": "厚膜电阻",
+            "Value": "10kΩ",
+            "Tolerance": "±1%",
+            "Name": "={Value}",
+        },
+    },
+    "C14663": {
+        "name": "CC0603KRX7R9BB104",
+        "libraryUuid": _LIB,
+        "symbol": {"uuid": "061a2c80f904493eb2ce369cbc1b267c", "libraryUuid": _LIB},
+        "footprintName": None,
+        "otherProperty": {
+            "LCSC Part Name": "100nF ±10% 50V",
+            "Supplier Part": "C14663",
+            "Footprint": "aa11",
+            "Designator": "C?",
+            "Value": "100nF",
+        },
+    },
+    "C2908600": {
+        "name": "XH-2A",
+        "libraryUuid": _LIB,
+        "symbol": {"uuid": "971b4cb6f904493eb2ce369cbc1b267c", "libraryUuid": _LIB},
+        "footprintName": None,
+        "otherProperty": {
+            "LCSC Part Name": "1x2P 间距:2.5mm 直插 系列:XH",
+            "Supplier Part": "C2908600",
+            "Footprint": "bb22",
+            "Designator": "J?",
+            "Name": "={Manufacturer Part}",
+        },
+    },
+    "C2286": {
+        "name": "KT-0603R",
+        "libraryUuid": _LIB,
+        "symbol": {"uuid": "bcddfae8744546fc94f42ec3b23dc337", "libraryUuid": _LIB},
+        "footprintName": None,
+        "otherProperty": {
+            "LCSC Part Name": "0603 红灯 高亮",
+            "Supplier Part": "C2286",
+            "Footprint": "cc33",
+            "Designator": "LED?",
+            "Name": "={Manufacturer Part}",
+        },
+    },
 }
 
 _MOCK_GEOMETRY = {
@@ -195,8 +233,10 @@ def _mock_draw_write(code: str) -> dict:
         if "Supplier Part" not in (c.get("properties") or {}):
             # 模拟 add 后属性为 null 且未 update 补齐：落盘没有立创编号
             errors.append(f"update {des}: missing Supplier Part")
-            steps["components"].append({"designator": des, "added": True, "updated": False,
-                                        "error": {"code": "MISSING_LCSC", "message": "Supplier Part"}})
+            steps["components"].append({
+                "designator": des, "added": True, "updated": False,
+                "error": {"code": "MISSING_LCSC", "message": "Supplier Part"},
+            })
             continue
         steps["components"].append({"designator": des, "added": True, "updated": True,
                                     "primitiveId": f"mock-c-{i}"})

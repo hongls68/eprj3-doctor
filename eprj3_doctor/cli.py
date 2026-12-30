@@ -88,7 +88,9 @@ def build_parser() -> argparse.ArgumentParser:
     draw.add_argument("--api-key", help="API key（也可设对应环境变量，如 DEEPSEEK_API_KEY）")
     draw.add_argument("--model", help="覆盖默认模型名")
     draw.add_argument("--project", help="生成工程复制到此目录（默认留在 EDA 工程根目录）")
-    draw.add_argument("--name", help="工程名（字母/数字/中划线；默认按 --project 目录名或时间生成）")
+    draw.add_argument(
+        "--name", help="工程名（字母/数字/中划线；默认按 --project 目录名或时间生成）"
+    )
     draw.add_argument("--dry-run", action="store_true", help="只生成并校验 JSON，不写入 EDA")
     draw.add_argument("--out", help="把验证记录（JSON，不含 key）写入文件")
     draw.add_argument("--force", action="store_true", help="--project 目录非空时覆盖")
@@ -321,7 +323,6 @@ def _check_generated_project(output_dir: Path) -> dict:
 
 def cmd_draw(args: argparse.Namespace) -> int:
     from .draw import (
-        DEVICE_CATALOG,
         DrawError,
         build_draw_record,
         catalog_prompt_lines,
@@ -334,9 +335,12 @@ def cmd_draw(args: argparse.Namespace) -> int:
         return 0
 
     if not str(args.request).strip():
-        print("错误：请给出电路需求，例如："
-              "python -m eprj3_doctor draw \"5V 转 3.3V 电源指示灯，限流电阻 1k\" --provider deepseek",
-              file=sys.stderr)
+        print(
+            "错误：请给出电路需求，例如："
+            "python -m eprj3_doctor draw \"5V 转 3.3V 电源指示灯，限流电阻 1k\" "
+            "--provider deepseek",
+            file=sys.stderr,
+        )
         return 2
 
     # 复现命令不含 --api-key，绝不把凭据写进验证记录

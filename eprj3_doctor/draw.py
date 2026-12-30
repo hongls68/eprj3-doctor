@@ -197,27 +197,30 @@ def catalog_prompt_lines() -> list[str]:
     lines: list[str] = []
     for lcsc, dev in DEVICE_CATALOG.items():
         pins = "; ".join(
-            "{n}:{nm}({x:g},{y:g},{side})".format(n=p.number, nm=p.name, x=p.x, y=p.y, side=p.side)
+            f"{p.number}:{p.name}({p.x:g},{p.y:g},{p.side})"
             for p in dev.pins
         )
-        lines.append("- {lcsc} | {role} | 型号 {name} | 引脚 号:名(局部x,局部y,朝向): {pins}".format(
-            lcsc=lcsc, role=dev.role, name=dev.name, pins=pins))
+        lines.append(
+            f"- {lcsc} | {dev.role} | 型号 {dev.name} | 引脚 号:名(局部x,局部y,朝向): {pins}"
+        )
     return lines
 
 
 def build_draw_prompt(requirement: str) -> str:
     """构造给模型的用户提示：需求 + 器件目录 + 规则 + 一个格式示例。"""
     rules = [
-        "画布 A4 横放：x 从左到右 0..{w}，y 从下到上 0..{h}；锚点坐标用整数且为 10 的倍数，"
-        "建议 x 在 120..1000、y 在 160..660 之间。".format(w=SHEET_WIDTH, h=SHEET_HEIGHT),
+        f"画布 A4 横放：x 从左到右 0..{SHEET_WIDTH}，y 从下到上 0..{SHEET_HEIGHT}；"
+        "锚点坐标用整数且为 10 的倍数，建议 x 在 120..1000、y 在 160..660 之间。",
         "每个器件：{lcsc, designator, x, y, rotation}；rotation 只能是 0、90、180、270（逆时针）。",
         "引脚连接点 = 锚点 + 旋转后的局部偏移（旋转 90°: (dx,dy)→(-dy,dx)；180°: (-dx,-dy)；"
         "270°: (dy,-dx)）；不需要输出引脚坐标。",
-        "布线由工具自动完成：每个已连引脚沿其朝向外侧画 {stub} 单位短线，并按网络名打网络标签合并同名网络。"
-        "所以器件之间必须留足空间：任意两个器件的外框（含引脚，即 fullBBox 旋转后）之间至少留 80 单位；"
-        "不要让某个引脚正对另一个器件；不同网络的引线端点不能落在同一点。".format(stub=STUB_LENGTH),
+        f"布线由工具自动完成：每个已连引脚沿其朝向外侧画 {STUB_LENGTH} 单位短线，"
+        "并按网络名打网络标签合并同名网络。所以器件之间必须留足空间："
+        "任意两个器件的外框（含引脚，即 fullBBox 旋转后）之间至少留 80 单位；"
+        "不要让某个引脚正对另一个器件；不同网络的引线端点不能落在同一点。",
         "nets 里每个网络：{name, pins:[...]}；引脚引用写成 \"位号.引脚号\"（如 \"R1.2\"）；"
-        "每个引脚最多出现在一个网络里；每个网络名只能定义一次；网络名用大写字母/数字/下划线（如 VCC、GND、VOUT、LED_A）。",
+        "每个引脚最多出现在一个网络里；每个网络名只能定义一次；"
+        "网络名用大写字母/数字/下划线（如 VCC、GND、VOUT、LED_A）。",
         "尽量把所有引脚都接到某个网络（含 VCC/GND），单引脚网络只用于确实悬空的引脚或测试点。",
     ]
     example = {
@@ -469,7 +472,11 @@ def validate_circuit(raw: Any, catalog: dict[str, DeviceInfo] | None = None) -> 
 
         dev: DeviceInfo | None = None
         if not LCSC_PATTERN.fullmatch(lcsc):
-            fail("DRAW_BAD_LCSC", f"立创编号格式不合法: {lcsc!r}（应为 C+3~10 位数字，如 C25804）", where)
+            fail(
+                "DRAW_BAD_LCSC",
+                f"立创编号格式不合法: {lcsc!r}（应为 C+3~10 位数字，如 C25804）",
+                where,
+            )
         elif lcsc not in cat:
             fail("DRAW_UNKNOWN_LCSC",
                  f"立创编号 {lcsc} 不在已验证器件目录中（目录只收录真机实测过几何的器件）", where)
@@ -494,7 +501,11 @@ def validate_circuit(raw: Any, catalog: dict[str, DeviceInfo] | None = None) -> 
             fail("DRAW_BAD_COORD", f"坐标必须是整数: x={c.get('x')!r}, y={c.get('y')!r}", where)
             continue
         if x % GRID or y % GRID:
-            warn("DRAW_OFF_GRID", f"锚点 ({x},{y}) 不在 {GRID} 单位栅格上（可读性差，不阻断）", where)
+            warn(
+                "DRAW_OFF_GRID",
+                f"锚点 ({x},{y}) 不在 {GRID} 单位栅格上（可读性差，不阻断）",
+                where,
+            )
 
         comp = ResolvedComponent(
             designator=designator, lcsc=lcsc, name=dev.name if dev else "",
@@ -531,8 +542,12 @@ def validate_circuit(raw: Any, catalog: dict[str, DeviceInfo] | None = None) -> 
         where = f"nets[{j}]({name or '?'})"
 
         if not NET_NAME_PATTERN.fullmatch(name):
-            fail("DRAW_BAD_NET_NAME",
-                 f"网络名不合法: {n.get('name')!r}（字母/下划线开头，仅含字母数字 _ + - .，≤40 字符）", where)
+            fail(
+                "DRAW_BAD_NET_NAME",
+                f"网络名不合法: {n.get('name')!r}"
+                "（字母/下划线开头，仅含字母数字 _ + - .，≤40 字符）",
+                where,
+            )
         if name and name in net_names_order:
             fail("DRAW_DUP_NET", f"网络 {name} 重复定义", where)
         elif name:
@@ -558,9 +573,12 @@ def validate_circuit(raw: Any, catalog: dict[str, DeviceInfo] | None = None) -> 
                     fail("DRAW_BAD_PIN_REF", f"引脚引用 {ref} 指向不存在的位号 {des}", ref_where)
                 else:
                     known = sorted(p.number for p in by_designator[des].pins) or []
-                    fail("DRAW_BAD_PIN_REF",
-                         f"引脚引用 {ref} 的引脚号 {num} 不存在（{des} 可用引脚: {','.join(known) or '无'}）",
-                         ref_where)
+                    fail(
+                        "DRAW_BAD_PIN_REF",
+                        f"引脚引用 {ref} 的引脚号 {num} 不存在"
+                        f"（{des} 可用引脚: {','.join(known) or '无'}）",
+                        ref_where,
+                    )
                 continue
             if ref in seen_in_net:
                 fail("DRAW_DUP_PIN", f"引脚 {ref} 在同一网络 {name} 中重复出现", ref_where)
@@ -568,8 +586,11 @@ def validate_circuit(raw: Any, catalog: dict[str, DeviceInfo] | None = None) -> 
             seen_in_net.add(ref)
             prev = pin_nets.get(ref)
             if prev is not None and prev != name:
-                fail("DRAW_DUP_PIN", f"引脚 {ref} 同时属于网络 {prev} 和 {name}（一根引脚只能接一个网络）",
-                     ref_where)
+                fail(
+                    "DRAW_DUP_PIN",
+                    f"引脚 {ref} 同时属于网络 {prev} 和 {name}（一根引脚只能接一个网络）",
+                    ref_where,
+                )
                 continue
             if name and NET_NAME_PATTERN.fullmatch(name):
                 pin_nets[ref] = name
@@ -577,8 +598,11 @@ def validate_circuit(raw: Any, catalog: dict[str, DeviceInfo] | None = None) -> 
                 valid_refs.append(ref)
 
         if len(valid_refs) == 1 and name:
-            warn("DRAW_SINGLE_PIN_NET", f"网络 {name} 只连接了 1 个引脚（{valid_refs[0]}），确认是否有意悬空",
-                 where)
+            warn(
+                "DRAW_SINGLE_PIN_NET",
+                f"网络 {name} 只连接了 1 个引脚（{valid_refs[0]}），确认是否有意悬空",
+                where,
+            )
         if name and pins_raw:
             norm_nets.append({"name": name, "pins": [str(p).strip() for p in pins_raw]})
 
@@ -643,9 +667,12 @@ def validate_circuit(raw: Any, catalog: dict[str, DeviceInfo] | None = None) -> 
             if comp.designator == w.designator or not comp.pins:
                 continue
             if _seg_intersects_rect(w.line[0], w.line[1], w.line[2], w.line[3], comp.bbox):
-                fail("DRAW_STUB_HIT_BODY",
-                     f"{w.net} 网络从 {w.designator}.{w.pin} 引出的线穿进了器件 {comp.designator} 的外框",
-                     f"components({w.designator})")
+                fail(
+                    "DRAW_STUB_HIT_BODY",
+                    f"{w.net} 网络从 {w.designator}.{w.pin} 引出的线"
+                    f"穿进了器件 {comp.designator} 的外框",
+                    f"components({w.designator})",
+                )
 
     # 不同网络的点不能重合（导线/引脚端点重合会短路）
     for w in wires:
@@ -664,15 +691,26 @@ def validate_circuit(raw: Any, catalog: dict[str, DeviceInfo] | None = None) -> 
         if point in pin_points:
             for token, ref in pin_points[point]:
                 if token is None:
-                    fail("DRAW_STUB_COLLISION",
-                         f"网络 {sorted(nets)[0]} 的引线终点落在未连接引脚 {ref} 上（会意外连通）", "")
+                    fail(
+                        "DRAW_STUB_COLLISION",
+                        f"网络 {sorted(nets)[0]} 的引线终点落在未连接引脚 {ref} 上（会意外连通）",
+                        "",
+                    )
                 elif token not in nets:
-                    fail("DRAW_STUB_COLLISION",
-                         f"网络 {sorted(nets)[0]} 的引线终点落在网络 {token} 的引脚 {ref} 上（会短路）", "")
-    for point, entries in pin_points.items():
-        if len(entries) > 1 and len({t for t, _ in entries}) > 1:
-            fail("DRAW_PIN_COLLISION",
-                 f"多个引脚落在同一点 {point}: {', '.join(r for _, r in entries)}（器件重叠或旋转后引脚重合）", "")
+                    fail(
+                        "DRAW_STUB_COLLISION",
+                        f"网络 {sorted(nets)[0]} 的引线终点"
+                        f"落在网络 {token} 的引脚 {ref} 上（会短路）",
+                        "",
+                    )
+    for point, pin_entries in pin_points.items():
+        if len(pin_entries) > 1 and len({t for t, _ in pin_entries}) > 1:
+            fail(
+                "DRAW_PIN_COLLISION",
+                f"多个引脚落在同一点 {point}: {', '.join(r for _, r in pin_entries)}"
+                "（器件重叠或旋转后引脚重合）",
+                "",
+            )
 
     # 未接任何网络的器件
     for comp in resolved:
@@ -925,9 +963,11 @@ def netlist_pin_map(net_text: str) -> dict[str, str]:
     for cid, comp in comps.items():
         if not isinstance(comp, dict):
             continue
-        props = comp.get("props") if isinstance(comp.get("props"), dict) else {}
+        raw_props = comp.get("props")
+        props: dict[str, Any] = raw_props if isinstance(raw_props, dict) else {}
         des = str(props.get("Designator") or cid)
-        pin_map = comp.get("pinInfoMap") if isinstance(comp.get("pinInfoMap"), dict) else {}
+        raw_pin_map = comp.get("pinInfoMap")
+        pin_map: dict[str, Any] = raw_pin_map if isinstance(raw_pin_map, dict) else {}
         for key, info in pin_map.items():
             if not isinstance(info, dict):
                 continue
@@ -997,7 +1037,9 @@ def verify_disk(disk: dict[str, Any], layout: CircuitLayout) -> list[str]:
     if disk.get("designators") != exp_des:
         errors.append(f"落盘位号不一致: 期望 {exp_des}，实际 {disk.get('designators')}")
     if disk.get("components") != len(layout.components):
-        errors.append(f"落盘器件数不一致: 期望 {len(layout.components)}，实际 {disk.get('components')}")
+        errors.append(
+            f"落盘器件数不一致: 期望 {len(layout.components)}，实际 {disk.get('components')}"
+        )
     if disk.get("wires") != exp_wires:
         errors.append(f"落盘导线数不一致: 期望 {exp_wires}，实际 {disk.get('wires')}")
     if disk.get("nets") != exp_nets:
@@ -1114,7 +1156,10 @@ def write_to_eda(name: str, layout: CircuitLayout | None, description: str = "",
                 raise DrawError(f"工程打开后 60s 未就绪: {info}")
 
             lcscs = sorted({c.lcsc for c in layout.components})
-            emit(f"解析 {len(lcscs)} 个立创器件（lib_Device.getByLcscIds + lib_Symbol.getGeometry）...")
+            emit(
+                f"解析 {len(lcscs)} 个立创器件"
+                "（lib_Device.getByLcscIds + lib_Symbol.getGeometry）..."
+            )
             fetched = bridge.fetch_devices(sid, lcscs) or {}
             devices = fetched.get("devices") or {}
             geometry = fetched.get("geometry") or {}

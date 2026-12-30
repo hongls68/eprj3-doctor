@@ -7,6 +7,8 @@
   - 写入链路：器件 add+update 补齐属性、导线带 net、落盘计数、网表逐引脚一致；
   - CLI：--dry-run 退出码、成功/失败路径、验证记录字段且不泄露 API key。
 """
+from __future__ import annotations
+
 import json
 import os
 import sys
@@ -20,8 +22,8 @@ from eprj3_doctor.cli_bridge import CLIStatus, LCedaBridge
 from eprj3_doctor.draw import (
     DEVICE_CATALOG,
     DrawError,
-    build_draw_record,
     build_draw_prompt,
+    build_draw_record,
     clean_properties,
     extract_json,
     generate_and_validate,
@@ -61,8 +63,7 @@ class _MockDrawBridge(LCedaBridge):
         self._projects_dir = projects_dir
 
     def _cmd(self, args: list[str]) -> list[str]:
-        base = [sys.executable, str(MOCK), *args]
-        return base
+        return [sys.executable, str(MOCK), *args]
 
 
 class TestDrawParsingAndGeometry(unittest.TestCase):
@@ -313,8 +314,11 @@ class TestDrawWriteChain(unittest.TestCase):
 
     def test_disk_mismatch_detected_by_verify_disk(self) -> None:
         v = validate_circuit(_good_circuit())
-        disk = {"designators": ["J1", "R1"], "components": 2, "wires": 6,
-                "nets": ["GND", "LED_A", "VCC"], "net_attrs": 6, "tmp_files": ["sch/Schematic1/P1.esch2.1.1.tmp"]}
+        disk = {
+            "designators": ["J1", "R1"], "components": 2, "wires": 6,
+            "nets": ["GND", "LED_A", "VCC"], "net_attrs": 6,
+            "tmp_files": ["sch/Schematic1/P1.esch2.1.1.tmp"],
+        }
         errs = verify_disk(disk, v.layout)
         self.assertTrue(any("位号" in e for e in errs))
         self.assertTrue(any("器件数" in e for e in errs))
@@ -322,8 +326,13 @@ class TestDrawWriteChain(unittest.TestCase):
 
     def test_netlist_pin_map_parses_enet(self) -> None:
         txt = json.dumps({"components": {
-            "gge1": {"props": {"Designator": "R1"},
-                     "pinInfoMap": {"1": {"number": "1", "net": "VCC"}, "2": {"number": "2", "net": ""}}},
+            "gge1": {
+                "props": {"Designator": "R1"},
+                "pinInfoMap": {
+                    "1": {"number": "1", "net": "VCC"},
+                    "2": {"number": "2", "net": ""},
+                },
+            },
             "gge2": {"props": {"Designator": "C1"},
                      "pinInfoMap": {"1": {"number": "1", "net": "VCC"}}},
         }})
@@ -341,10 +350,13 @@ class TestDrawWriteChain(unittest.TestCase):
             lines = [
                 # 库符号定义里的占位属性：parentId 为空
                 json.dumps({"type": "ATTR", "id": "p1"}) + "||" +
-                json.dumps({"parentId": "", "key": "Designator", "value": "R?", "x": None, "y": None}) + "|",
+                json.dumps({
+                    "parentId": "", "key": "Designator", "value": "R?", "x": None, "y": None,
+                }) + "|",
                 json.dumps({"type": "ATTR", "id": "p2"}) + "||" +
                 json.dumps({"parentId": "", "key": "Designator", "value": "CN?"}) + "|",
-                # 器件库符号定义里的占位属性：parentId 指向符号 partId（不是工程里的 COMPONENT 实例）
+                # 器件库符号定义里的占位属性：parentId 指向符号 partId
+                # （不是工程里的 COMPONENT 实例）
                 json.dumps({"type": "ATTR", "id": "p3"}) + "||" +
                 json.dumps({"parentId": "KT-0603R.1", "partId": "KT-0603R.1",
                             "key": "Designator", "value": "LED?"}) + "|",
@@ -358,11 +370,14 @@ class TestDrawWriteChain(unittest.TestCase):
                 json.dumps({"type": "ATTR", "id": "a1"}) + "||" +
                 json.dumps({"parentId": "c1", "key": "Designator", "value": "R1",
                             "x": 90, "y": 110}) + "|",
-                json.dumps({"type": "WIRE", "id": "w1"}) + "||" + json.dumps({"groupId": "", "locked": False}) + "|",
+                json.dumps({"type": "WIRE", "id": "w1"}) + "||" +
+                json.dumps({"groupId": "", "locked": False}) + "|",
                 json.dumps({"type": "ATTR", "id": "n1"}) + "||" +
                 json.dumps({"parentId": "w1", "key": "NET", "value": "VCC"}) + "|",
             ]
-            (proj / "sch" / "Schematic1" / "P1.esch2").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            (proj / "sch" / "Schematic1" / "P1.esch2").write_text(
+                "\n".join(lines) + "\n", encoding="utf-8"
+            )
             d = inspect_esch2(proj / "demo.eprj3")
             self.assertEqual(d["designators"], ["R1"])
             self.assertEqual(d["components"], 1)
@@ -389,11 +404,12 @@ class TestDrawWriteChain(unittest.TestCase):
         self.assertNotIn("sk-test", json.dumps(build_draw_record(out, "cmd"), ensure_ascii=False))
 
     def test_generate_and_validate_mock_http_good(self) -> None:
-        body = json.dumps({"model": "deepseek-chat",
-                           "choices": [{"message": {"content": "```json\n" +
-                                                    json.dumps(_good_circuit(), ensure_ascii=False) +
-                                                    "\n```"}}],
-                           "usage": {"prompt_tokens": 400, "completion_tokens": 180}}).encode("utf-8")
+        content = "```json\n" + json.dumps(_good_circuit(), ensure_ascii=False) + "\n```"
+        body = json.dumps({
+            "model": "deepseek-chat",
+            "choices": [{"message": {"content": content}}],
+            "usage": {"prompt_tokens": 400, "completion_tokens": 180},
+        }).encode("utf-8")
         resp = mock.MagicMock()
         resp.read.return_value = body
         resp.__enter__ = mock.Mock(return_value=resp)
@@ -416,12 +432,12 @@ class TestDrawWriteChain(unittest.TestCase):
 
 class TestDrawCLI(unittest.TestCase):
     def _run_main(self, argv: list[str], td: str, key: bool = True):
-        projects_dir = str(Path(td) / "lceda-projects")
-
         class _Mock(_MockDrawBridge):
             @classmethod
             def detect(cls, name=None, timeout=15) -> CLIStatus:
-                return CLIStatus(available=True, executable="mock", version="mock-4.1.128", note="mock")
+                return CLIStatus(
+                    available=True, executable="mock", version="mock-4.1.128", note="mock"
+                )
 
         env = {"MOCK_DRAW_DIR": str(Path(td) / "mockstate")}
         if key:
@@ -431,9 +447,11 @@ class TestDrawCLI(unittest.TestCase):
             return cli.main(argv)
 
     def _mock_response(self, content: str):
-        body = json.dumps({"model": "deepseek-chat",
-                           "choices": [{"message": {"content": content}}],
-                           "usage": {"prompt_tokens": 100, "completion_tokens": 80}}).encode("utf-8")
+        body = json.dumps({
+            "model": "deepseek-chat",
+            "choices": [{"message": {"content": content}}],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 80},
+        }).encode("utf-8")
         resp = mock.MagicMock()
         resp.read.return_value = body
         resp.__enter__ = mock.Mock(return_value=resp)
@@ -450,10 +468,12 @@ class TestDrawCLI(unittest.TestCase):
     def test_cli_dry_run_success_and_record(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "record.json"
-            with mock.patch("urllib.request.urlopen",
-                            return_value=self._mock_response(json.dumps(_good_circuit(), ensure_ascii=False))):
+            resp = self._mock_response(json.dumps(_good_circuit(), ensure_ascii=False))
+            with mock.patch("urllib.request.urlopen", return_value=resp):
                 code = self._run_main(
-                    ["draw", "测试需求", "--provider", "deepseek", "--dry-run", "--out", str(out)], td)
+                    ["draw", "测试需求", "--provider", "deepseek", "--dry-run", "--out", str(out)],
+                    td,
+                )
             self.assertEqual(code, 0)
             rec = json.loads(out.read_text(encoding="utf-8"))
             self.assertEqual(rec["mode"], "dry-run")
@@ -465,10 +485,12 @@ class TestDrawCLI(unittest.TestCase):
         bad["components"][0]["lcsc"] = "C000000000"
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "record.json"
-            with mock.patch("urllib.request.urlopen",
-                            return_value=self._mock_response(json.dumps(bad, ensure_ascii=False))):
+            resp = self._mock_response(json.dumps(bad, ensure_ascii=False))
+            with mock.patch("urllib.request.urlopen", return_value=resp):
                 code = self._run_main(
-                    ["draw", "测试需求", "--provider", "deepseek", "--dry-run", "--out", str(out)], td)
+                    ["draw", "测试需求", "--provider", "deepseek", "--dry-run", "--out", str(out)],
+                    td,
+                )
             self.assertEqual(code, 1)
             rec = json.loads(out.read_text(encoding="utf-8"))
             self.assertFalse(rec["passed"])
@@ -492,8 +514,8 @@ class TestDrawCLI(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "record.json"
             target = Path(td) / "ai_draw_sample"
-            with mock.patch("urllib.request.urlopen",
-                            return_value=self._mock_response(json.dumps(_good_circuit(), ensure_ascii=False))):
+            resp = self._mock_response(json.dumps(_good_circuit(), ensure_ascii=False))
+            with mock.patch("urllib.request.urlopen", return_value=resp):
                 code = self._run_main(
                     ["draw", "测试需求", "--provider", "deepseek", "--project", str(target),
                      "--out", str(out)], td)
