@@ -383,7 +383,7 @@ README 里不存在"纯 github.com 直出"的图片路径（Actions 状态徽章
 用法：
 
 - 生成：`python tools/make_badges.py`
-- 自检：`python tools/make_badges.py --check`（校验 SVG 合法性、宽度、残留文件，以及 README 引用与磁盘文件是否一一对应）
+- 自检：`python tools/make_badges.py --check`（校验 SVG 合法性、宽度、残留文件、README 引用与磁盘文件是否一一对应，以及版本号在 `__init__.py` / 徽章常量 / 站点页脚三处是否同源）
 
 版本号、测试数等字面值集中在 `tools/make_badges.py` 顶部常量里，改动后重跑一次即可。
 量宽用 Arial / 微软雅黑，标签段与值段分别留了字体回退余量（1.08 / 1.24），

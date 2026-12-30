@@ -30,9 +30,12 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "assets" / "badges"
 README = ROOT / "README.md"
+SITE_INDEX = ROOT / "docs" / "index.html"
+PKG_INIT = ROOT / "eprj3_doctor" / "__init__.py"
 
-# 徽章走 GitHub Pages 直出：github.io 属于 GitHub 自有域名，
-# GitHub 不会对它做 camo 代理，国内可达性也远好于 raw.githubusercontent。
+# 徽章走 GitHub Pages 直出：避开 raw.githubusercontent 的国内可达性问题。
+# 注意 github.io 同样会被 GitHub 改写成 camo 代理——自托管的价值是去掉
+# shields.io 这类第三方依赖，不是"绕开代理"。
 PAGES_BASE = "https://hongls68.github.io/eprj3-doctor/assets/badges"
 
 # 与 eprj3_doctor.__version__ / CI 实测保持一致；改动后同步此处与 README。
@@ -161,8 +164,25 @@ def generate() -> list[Path]:
     return written
 
 
+def _check_version_sync(problems: list[str]) -> None:
+    """版本号在包元数据 / 徽章常量 / 站点页脚三处各写了一份，必须同源。
+
+    0.2.2 -> 0.2.3 那次发版前，这三处各自漂了很久没人发现（代码早就不是
+    0.2.2 了，徽章和站点还停在旧版本）。这条校验把漂移变成 CI 红灯。
+    """
+    m = re.search(r'^__version__\s*=\s*"([^"]+)"', PKG_INIT.read_text(encoding="utf-8"), re.M)
+    if not m:
+        problems.append(f"{PKG_INIT.relative_to(ROOT)} 里找不到 __version__")
+        return
+    pkg = m.group(1)
+    if f"v{pkg}" != VERSION:
+        problems.append(f"徽章 VERSION 是 {VERSION}，但包版本是 {pkg}，两处要一起改")
+    if SITE_INDEX.exists() and f"v{pkg}" not in SITE_INDEX.read_text(encoding="utf-8"):
+        problems.append(f"{SITE_INDEX.relative_to(ROOT)} 页脚没有标版本 v{pkg}")
+
+
 def check() -> int:
-    """校验：文件存在、SVG 可解析、README 引用与磁盘文件一一对应。"""
+    """校验：文件存在、SVG 可解析、README 引用与磁盘文件一一对应、版本号三处同源。"""
     problems: list[str] = []
     if not README.exists():
         return 1
@@ -195,12 +215,17 @@ def check() -> int:
         if p.name not in expected:
             problems.append(f"{p.relative_to(ROOT)} 不在徽章清单里，属于残留文件")
 
+    _check_version_sync(problems)
+
     if problems:
         print("徽章自检未通过：")
         for x in problems:
             print("  -", x)
         return 1
-    print(f"徽章自检通过：{len(set(refs))} 个徽章，README 引用与磁盘文件一致。")
+    print(
+        f"徽章自检通过：{len(set(refs))} 个徽章，README 引用与磁盘文件一致，"
+        f"版本号 {VERSION} 三处同源。"
+    )
     return 0
 
 
