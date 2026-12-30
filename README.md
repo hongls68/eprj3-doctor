@@ -221,7 +221,7 @@ python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider all \
     --out docs/model_compatibility.json
 ```
 
-`--out` 生成的记录含赛事「模型接入与兼容性」要求的全部字段（模型名称及版本、测试样例、预期结果、运行命令、是否通过），且**复现命令不含 API key**。同一作品版本 + 同一组样例实测通过的厂商越多，兼容性加分越多（只统计实测通过者，未配置 key 的厂商不写入）。多厂商实测通过的兼容性汇总见 `docs/model_compatibility.md` / `docs/model_compatibility.json`（任务 A 解读已实测通过 DeepSeek、通义千问、Kimi 3 家；任务 B 画板已实测通过 DeepSeek 1 家），DeepSeek 单家原始记录见 `docs/ai_validation.json`。
+`--out` 生成的记录含赛事「模型接入与兼容性」要求的全部字段（模型名称及版本、测试样例、预期结果、运行命令、是否通过），且**复现命令不含 API key**。同一作品版本 + 同一组样例实测通过的厂商越多，兼容性加分越多（只统计实测通过者，未配置 key 的厂商不写入）。多厂商实测通过的兼容性汇总见 `docs/model_compatibility.md` / `docs/model_compatibility.json`（任务 A 解读已实测通过 DeepSeek、通义千问、Kimi 3 家；任务 B 画板已实测通过 DeepSeek、Kimi 2 家），DeepSeek 单家原始记录见 `docs/ai_validation.json`。
 
 ### 7. AI 在嘉立创 EDA 中绘制电路（`draw` 子命令）
 
@@ -245,7 +245,7 @@ python -m eprj3_doctor check docs/ai_draw_sample
 
 - **本地确定性校验**：编号必须在真机实测目录内、位号唯一、旋转角与引脚坐标按真机公式换算、A4 边界、器件外框不重叠、引线不穿入其它器件、不同网络引线不短路（T 型连接拆段、交叉默认不连通）；校验失败直接报错，不用模板静默顶替。
 - **真实写入链路**：`dmt_Project.createProject` → `lib_Device.getByLcscIds` / `lib_Symbol.getGeometry` 实时对照引脚几何 → `sch_SourcePrimitiveComponent.add + update(properties)` → `sch_SourcePrimitiveWire.add(line, net)` → `waitForPersistReady` → 重新打开导出 `.enet` 逐引脚核对。
-- **真机实测产物**：`docs/ai_draw_sample/`（4 器件 C1/D1/J1/R1、8 导线、8 个 NET 标签，无 `.tmp` 残留）、`docs/ai_draw_validation.json`（模型版本 `deepseek-flash`、命令、耗时/tokens、落盘与网表证据、check 健康分 97/100）。
+- **真机实测产物**：`docs/ai_draw_sample/`（4 器件 C1/D1/J1/R1、8 导线、8 个 NET 标签，无 `.tmp` 残留）、`docs/ai_draw_validation.json`（模型版本 `deepseek-flash`、命令、耗时/tokens、落盘与网表证据、check 健康分 97/100）；同任务 Kimi 实测见 `docs/ai_draw_sample_kimi/`（3 器件 D1/J1/R1、6 导线、6 个 NET 标签）与 `docs/ai_draw_validation_kimi.json`（`kimi-k3`，网表 0 不一致，健康分 97/100）。
 - 换模型只需 `--provider qwen|kimi|glm|doubao`；模型输出统一 JSON 协议，不绑定某家厂商。
 
 ### 8. 可视化工作台（`webui` 子命令，浏览器里选模型 → 画电路 → 真实落图）
@@ -378,10 +378,12 @@ eprj3-doctor/
 │   │   ├── readme-hero.png    # README 顶部品牌横幅（1280x420）
 │   │   └── readme-arch.png    # README 架构与数据流图
 │   ├── ai_validation.json     # DeepSeek 真实调用验证记录
-│   ├── model_compatibility.json # 多厂商同任务实测记录（任务 A 3 家 / 任务 B 1 家）
+│   ├── model_compatibility.json # 多厂商同任务实测记录（任务 A 3 家 / 任务 B 2 家）
 │   ├── model_compatibility.md   # 同上，可读表格版
 │   ├── ai_draw_sample/        # AI 真实落图生成的 .eprj3 示例工程（4 器件/8 导线）
-│   ├── ai_draw_validation.json # AI 画板真机验证记录（模型/命令/网表核对/健康分）
+│   ├── ai_draw_validation.json # AI 画板真机验证记录（DeepSeek；模型/命令/网表核对/健康分）
+│   ├── ai_draw_sample_kimi/   # Kimi kimi-k3 同任务真实落图工程（3 器件/6 导线）
+│   ├── ai_draw_validation_kimi.json # Kimi 画板真机验证记录（模型/命令/网表核对/健康分）
 │   ├── real_project_report.json # 真实工程体检 JSON 样例
 │   ├── live_export/           # live 命令真实导出产物（BOM/网表/DRC）
 │   └── demo-real-terminal.mp4 # 可视化发布片（工作台真实操作实录，正式提交成片）

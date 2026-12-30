@@ -97,6 +97,8 @@ class SchematicParser:
         stats = SchematicStats(source=str(path))
         # component_id -> symbol_id（COMPONENT.id -> partId）
         comp_symbol: dict[str, str] = {}
+        # 符号定义 id（COMPONENT.partId 与带 partId 的库 ATTR），用于识别库占位属性
+        symbol_ids: set[str] = set()
         # ATTR 分两类索引
         attr_by_parent: dict[str, dict[str, str]] = {}  # parentId(=component id) -> {key: value}
         attr_by_symbol: dict[str, dict[str, str]] = {}  # partId(=symbol id) -> {key: value}
@@ -110,6 +112,7 @@ class SchematicParser:
                     sym = payload.get("partId")
                     if sym:
                         comp_symbol[str(cid)] = str(sym)
+                        symbol_ids.add(str(sym))
             elif typ == "WIRE":
                 stats.wire_count += 1
             elif typ == "PIN":
@@ -127,6 +130,7 @@ class SchematicParser:
                 if parent:
                     attr_by_parent.setdefault(str(parent), {})[key] = value
                 if sym:
+                    symbol_ids.add(str(sym))
                     attr_by_symbol.setdefault(str(sym), {})[key] = value
 
         # 三表关联：每个 COMPONENT 用 id 找 parent 属性，用 symbol id 找 symbol 属性
@@ -146,9 +150,11 @@ class SchematicParser:
             ))
             seen.add(cid)
 
-        # 有些 ATTR 只有 parentId 没有对应 COMPONENT 记录，也纳入
+        # 有些 ATTR 只有 parentId 没有对应 COMPONENT 记录，也纳入；
+        # 但 parentId 指向库符号定义（如 LED 库占位位号 parentId==partId==KT-0603R.1）
+        # 的不是工程里的器件实例，必须排除，否则误报 SCH_MISSING_LCSC / SCH_UNANNOTATED。
         for cid, attrs in attr_by_parent.items():
-            if cid in seen:
+            if cid in seen or cid in symbol_ids:
                 continue
             if "Supplier Part" in attrs or "Designator" in attrs:
                 stats.components.append(ParsedComponent(

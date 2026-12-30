@@ -46,8 +46,9 @@
   `docs/ai_draw_validation.json`。
 - **多厂商同任务记录** `docs/model_compatibility.md` + 扩展 `docs/model_compatibility.json`：
   任务 A（解读）实测通过 3 家（DeepSeek `deepseek-chat` / 通义千问 `qwen-plus` /
-  Kimi `kimi-k3`），任务 B（画板）实测通过 DeepSeek `deepseek-flash`；
+  Kimi `kimi-k3`），任务 B（画板）实测通过 DeepSeek `deepseek-flash` 与 Kimi `kimi-k3`；
   每家注明模型名称及版本、测试样例、预期结果、运行命令，未配置 key 标未实测不编造。
+  任务 B 真机产物：`docs/ai_draw_sample_kimi/` + `docs/ai_draw_validation_kimi.json`。
 - `ai_explain.py` 记录 API 响应 `model` 字段到 `api_model` / `model_version`；
   `tests/test_draw.py` 新增 26 个用例（JSON 容错、几何、短路、写入链路、mock 隔离、CLI 端到端）。
 
@@ -63,6 +64,7 @@
 - `draw.write_to_eda`：同名旧工程存在时先递归清空目录再新建，避免 EDA 复用旧工程造成位号重复；
   清空改为移除只读位后逐文件 `os.remove` 再 `os.rmdir`，不依赖 `shutil.rmtree` 的权限行为。
 - `draw.inspect_esch2`：位号统计从「ATTR 有 parentId」收紧为「parentId 是工程内 COMPONENT 实例 id」。
+- `schematic_parser.SchematicParser`：只有 `parentId` 的库符号占位位号（如 `LED?`，其 `parentId == partId == KT-0603R.1`）曾被误算成工程器件，导致 `check` 对真实生成的工程误报 `SCH_MISSING_LCSC` / `SCH_UNANNOTATED`；改为排除 `symbol_ids` 后，`docs/ai_draw_sample*` 均通过、健康分 97/100，并补测试覆盖。
   真机 .esch2 的器件库符号定义里，`LED?` 这类占位位号也可能带 parentId（指向符号 partId，如 `KT-0603R.1`），
   旧逻辑会把它误判为落盘位号导致核验假失败；补了对应回归断言。
 - `webui` 生成接口为 `outcome` 标注可选类型并在重试后判空，避免 mypy 可选类型报错。

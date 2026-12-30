@@ -1,0 +1,96 @@
+{
+  "name": "ai-draw-sample-kimi",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-30 21:40:25",
+  "updated_at": "2026-12-30 21:40:25",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "b2329b8c943eb64a",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "36659fb24b6d4cef": {
+        "uuid": "36659fb24b6d4cef",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {
+      "fba4cc0057534dbb": {
+        "uuid": "fba4cc0057534dbb",
+        "name": "Schematic1",
+        "board": "36659fb24b6d4cef",
+        "source": "",
+        "version": "1798638035218",
+        "updateTime": 1798638035218
+      }
+    },
+    "sheets": {
+      "5c933bdef8f2c608": {
+        "uuid": "5c933bdef8f2c608",
+        "title": "P1",
+        "schematic_uuid": "fba4cc0057534dbb",
+        "zIndex": 1,
+        "source": "",
+        "version": "1798638035218",
+        "updateTime": 1798638035218
+      }
+    },
+    "pcbs": {
+      "a44e3c7e22f1af34": {
+        "uuid": "a44e3c7e22f1af34",
+        "title": "PCB1",
+        "board": "36659fb24b6d4cef",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798638031888",
+        "updateTime": 1798638031888
+      }
+    },
+    "panels": {
+      "57d2edf443e91675": {
+        "uuid": "57d2edf443e91675",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "b2329b8c943eb64a",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}

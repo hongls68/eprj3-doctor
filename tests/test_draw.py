@@ -384,6 +384,10 @@ class TestDrawWriteChain(unittest.TestCase):
             self.assertEqual(d["wires"], 1)
             self.assertEqual(d["nets"], ["VCC"])
             self.assertEqual(d["net_attrs"], 1)
+            # 同一文件交给原理图解析器（check 用）：库占位位号 LED? 同样不能算成器件
+            from eprj3_doctor.schematic_parser import SchematicParser
+            bom = SchematicParser().parse_to_bom(proj / "sch" / "Schematic1" / "P1.esch2")
+            self.assertEqual([b.ref for b in bom], ["R1"])
 
     def test_generate_and_validate_mock_http_bad_json(self) -> None:
         body = json.dumps({"model": "deepseek-chat",

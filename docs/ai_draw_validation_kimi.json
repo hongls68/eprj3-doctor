@@ -1,0 +1,528 @@
+{
+  "generated_at": "2026-12-30T21:40:46",
+  "run_command": "python -m eprj3_doctor draw \"5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）\" --provider kimi --model kimi-k3 --project docs/ai_draw_sample_kimi",
+  "mode": "eda",
+  "verification_note": "按赛事官方「模型接入与兼容性」要求记录：同一作品版本、同一句自然语言需求，模型只负责生成结构化电路 JSON；能否写入由本地确定性校验器（立创编号白名单、位号唯一、旋转引脚坐标、越界/重叠/短路检查）与嘉立创EDA专业版 4.1.128 源数据 API 的真实落盘、网表导出结果共同判定。失败样例照实记录，不伪造通过；AI 生成的原理图仍需人工核对网表。",
+  "passed": true,
+  "requirement": "5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）",
+  "provider": "kimi",
+  "vendor": "Kimi",
+  "model": "kimi-k3",
+  "api_model": "kimi-k3",
+  "results": [
+    {
+      "provider": "kimi",
+      "vendor": "Kimi",
+      "model": "kimi-k3",
+      "api_model": "kimi-k3",
+      "model_version": "kimi-k3（Kimi 官方 API；请求模型别名 kimi-k3，取响应 model 字段）",
+      "test_sample": "5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）",
+      "expected_result": "输出合法结构化电路 JSON（components + nets），通过本地确定性校验：立创编号在实测目录内、位号唯一、旋转后引脚坐标对齐、无越界/重叠/短路；写入后磁盘 .esch2 位号/导线/网络标签计数与设计一致，导出 .enet 网表逐引脚一致，eprj3_doctor check 无 ERROR",
+      "actual_result": {
+        "valid_json": true,
+        "validation_passed": true,
+        "errors": [],
+        "warnings": [],
+        "summary": {
+          "components": 3,
+          "nets": 3,
+          "connected_pins": 6,
+          "wires": 6,
+          "errors": 0,
+          "warnings": 0
+        },
+        "eda": {
+          "ok": true,
+          "errors": [],
+          "project_name": "ai-draw-sample-kimi",
+          "output_dir": "docs\\ai_draw_sample_kimi",
+          "disk": {
+            "components": 3,
+            "designators": [
+              "D1",
+              "J1",
+              "R1"
+            ],
+            "wires": 6,
+            "nets": [
+              "GND",
+              "LED_A",
+              "VCC"
+            ],
+            "net_attrs": 6,
+            "tmp_files": [],
+            "size": 198541
+          },
+          "netlist": {
+            "checked": true,
+            "attempts": 1,
+            "mismatch_count": 0,
+            "mismatches": [],
+            "error": null
+          },
+          "write_errors": []
+        },
+        "check": {
+          "passed": true,
+          "health_score": 97,
+          "errors": [],
+          "warnings": []
+        }
+      },
+      "elapsed_seconds": 28.03,
+      "prompt_tokens": 2311,
+      "completion_tokens": 1198,
+      "run_command": "python -m eprj3_doctor draw \"5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）\" --provider kimi --model kimi-k3 --project docs/ai_draw_sample_kimi",
+      "passed": true
+    }
+  ],
+  "circuit": {
+    "components": [
+      {
+        "lcsc": "C2908600",
+        "designator": "J1",
+        "x": 220,
+        "y": 400,
+        "rotation": 0
+      },
+      {
+        "lcsc": "C21190",
+        "designator": "R1",
+        "x": 480,
+        "y": 460,
+        "rotation": 0
+      },
+      {
+        "lcsc": "C2286",
+        "designator": "D1",
+        "x": 740,
+        "y": 400,
+        "rotation": 0
+      }
+    ],
+    "nets": [
+      {
+        "name": "VCC",
+        "pins": [
+          "J1.1",
+          "R1.1"
+        ]
+      },
+      {
+        "name": "LED_A",
+        "pins": [
+          "R1.2",
+          "D1.1"
+        ]
+      },
+      {
+        "name": "GND",
+        "pins": [
+          "J1.2",
+          "D1.2"
+        ]
+      }
+    ]
+  },
+  "layout": {
+    "components": [
+      {
+        "designator": "J1",
+        "lcsc": "C2908600",
+        "name": "XH-2A",
+        "role": "连接器 XH2A 2P 2.5mm 直插",
+        "x": 220,
+        "y": 400,
+        "rotation": 0,
+        "bbox": [
+          200,
+          385,
+          230,
+          415
+        ],
+        "pins": [
+          {
+            "ref": "J1.1",
+            "designator": "J1",
+            "number": "1",
+            "name": "1",
+            "x": 200,
+            "y": 405,
+            "side": "left",
+            "net": "VCC"
+          },
+          {
+            "ref": "J1.2",
+            "designator": "J1",
+            "number": "2",
+            "name": "2",
+            "x": 200,
+            "y": 395,
+            "side": "left",
+            "net": "GND"
+          }
+        ]
+      },
+      {
+        "designator": "R1",
+        "lcsc": "C21190",
+        "name": "0603WAF1001T5E",
+        "role": "电阻 1kΩ ±1% 0603 100mW",
+        "x": 480,
+        "y": 460,
+        "rotation": 0,
+        "bbox": [
+          460,
+          456,
+          500,
+          464
+        ],
+        "pins": [
+          {
+            "ref": "R1.2",
+            "designator": "R1",
+            "number": "2",
+            "name": "2",
+            "x": 500,
+            "y": 460,
+            "side": "right",
+            "net": "LED_A"
+          },
+          {
+            "ref": "R1.1",
+            "designator": "R1",
+            "number": "1",
+            "name": "1",
+            "x": 460,
+            "y": 460,
+            "side": "left",
+            "net": "VCC"
+          }
+        ]
+      },
+      {
+        "designator": "D1",
+        "lcsc": "C2286",
+        "name": "KT-0603R",
+        "role": "LED 红色 0603 高亮",
+        "x": 740,
+        "y": 400,
+        "rotation": 0,
+        "bbox": [
+          720,
+          382.5,
+          760,
+          408.5
+        ],
+        "pins": [
+          {
+            "ref": "D1.2",
+            "designator": "D1",
+            "number": "2",
+            "name": "K",
+            "x": 720,
+            "y": 400,
+            "side": "left",
+            "net": "GND"
+          },
+          {
+            "ref": "D1.1",
+            "designator": "D1",
+            "number": "1",
+            "name": "A",
+            "x": 760,
+            "y": 400,
+            "side": "right",
+            "net": "LED_A"
+          }
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "net": "VCC",
+        "designator": "J1",
+        "pin": "1",
+        "start": [
+          200,
+          405
+        ],
+        "end": [
+          170,
+          405
+        ],
+        "line": [
+          200,
+          405,
+          170,
+          405
+        ]
+      },
+      {
+        "net": "GND",
+        "designator": "J1",
+        "pin": "2",
+        "start": [
+          200,
+          395
+        ],
+        "end": [
+          170,
+          395
+        ],
+        "line": [
+          200,
+          395,
+          170,
+          395
+        ]
+      },
+      {
+        "net": "LED_A",
+        "designator": "R1",
+        "pin": "2",
+        "start": [
+          500,
+          460
+        ],
+        "end": [
+          530,
+          460
+        ],
+        "line": [
+          500,
+          460,
+          530,
+          460
+        ]
+      },
+      {
+        "net": "VCC",
+        "designator": "R1",
+        "pin": "1",
+        "start": [
+          460,
+          460
+        ],
+        "end": [
+          430,
+          460
+        ],
+        "line": [
+          460,
+          460,
+          430,
+          460
+        ]
+      },
+      {
+        "net": "GND",
+        "designator": "D1",
+        "pin": "2",
+        "start": [
+          720,
+          400
+        ],
+        "end": [
+          690,
+          400
+        ],
+        "line": [
+          720,
+          400,
+          690,
+          400
+        ]
+      },
+      {
+        "net": "LED_A",
+        "designator": "D1",
+        "pin": "1",
+        "start": [
+          760,
+          400
+        ],
+        "end": [
+          790,
+          400
+        ],
+        "line": [
+          760,
+          400,
+          790,
+          400
+        ]
+      }
+    ],
+    "pin_nets": {
+      "J1.1": "VCC",
+      "R1.1": "VCC",
+      "R1.2": "LED_A",
+      "D1.1": "LED_A",
+      "J1.2": "GND",
+      "D1.2": "GND"
+    }
+  },
+  "eda": {
+    "ok": true,
+    "errors": [],
+    "steps": {
+      "project_info": {
+        "ready": "ready",
+        "uuid": "4fbfb6cbcbcba3acdec9e368b74d0b682a592b3cb9fd076244d0654ec3ff1e1b",
+        "friendlyName": "ai-draw-sample-kimi",
+        "schematicName": "Schematic1",
+        "pageName": "P1",
+        "pageUuid": "5c933bdef8f2c608",
+        "complete": true
+      },
+      "devices": {
+        "C21190": {
+          "found": true,
+          "name": "0603WAF1001T5E",
+          "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+          "error": null
+        },
+        "C2286": {
+          "found": true,
+          "name": "KT-0603R",
+          "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+          "error": null
+        },
+        "C2908600": {
+          "found": true,
+          "name": "XH-2A",
+          "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+          "error": null
+        }
+      },
+      "geometry_checked": [
+        "C21190",
+        "C2286",
+        "C2908600"
+      ],
+      "geometry_mismatches": [],
+      "write": {
+        "ok": true,
+        "errors": [],
+        "steps": {
+          "components": [
+            {
+              "designator": "J1",
+              "primitiveId": "2a78cf0b5343e065",
+              "added": true,
+              "updated": true,
+              "error": null
+            },
+            {
+              "designator": "R1",
+              "primitiveId": "ca18a8bfdb736737",
+              "added": true,
+              "updated": true,
+              "error": null
+            },
+            {
+              "designator": "D1",
+              "primitiveId": "66edcfc89c5306fb",
+              "added": true,
+              "updated": true,
+              "error": null
+            }
+          ],
+          "wires": [
+            {
+              "net": "VCC",
+              "ok": true,
+              "primitiveId": "30acc4fd1f689883",
+              "returnedNet": "VCC"
+            },
+            {
+              "net": "GND",
+              "ok": true,
+              "primitiveId": "29e891e0d417a84f",
+              "returnedNet": "GND"
+            },
+            {
+              "net": "LED_A",
+              "ok": true,
+              "primitiveId": "5eaff4ca71f4b50d",
+              "returnedNet": "LED_A"
+            },
+            {
+              "net": "VCC",
+              "ok": true,
+              "primitiveId": "4d9c08c370315b8c",
+              "returnedNet": "VCC"
+            },
+            {
+              "net": "GND",
+              "ok": true,
+              "primitiveId": "81df79336ea26d7f",
+              "returnedNet": "GND"
+            },
+            {
+              "net": "LED_A",
+              "ok": true,
+              "primitiveId": "ba346e8ef044de03",
+              "returnedNet": "LED_A"
+            }
+          ],
+          "persist": {
+            "waitedMs": 1070,
+            "pendingDocs": []
+          }
+        },
+        "persist": {
+          "waitedMs": 1070,
+          "pendingDocs": []
+        }
+      },
+      "disk": {
+        "files": [
+          {
+            "path": "sch/Schematic1/P1.esch2",
+            "size": 198541
+          }
+        ],
+        "components": 3,
+        "designators": [
+          "D1",
+          "J1",
+          "R1"
+        ],
+        "wires": 6,
+        "nets": [
+          "GND",
+          "LED_A",
+          "VCC"
+        ],
+        "net_attrs": 6,
+        "tmp_files": [],
+        "size": 198541
+      },
+      "netlist": {
+        "checked": true,
+        "attempts": 1,
+        "pin_nets": {
+          "J1.1": "VCC",
+          "J1.2": "GND",
+          "R1.1": "VCC",
+          "R1.2": "LED_A",
+          "D1.1": "LED_A",
+          "D1.2": "GND"
+        },
+        "mismatches": []
+      }
+    },
+    "project_name": "ai-draw-sample-kimi",
+    "eda_project_dir": "C:\\Users\\27404\\Documents\\LCEDA-Pro\\projects\\ai-draw-sample-kimi",
+    "eprj3_path": "docs\\ai_draw_sample_kimi\\ai-draw-sample-kimi.eprj3",
+    "output_dir": "docs\\ai_draw_sample_kimi"
+  },
+  "check": {
+    "passed": true,
+    "health_score": 97,
+    "errors": [],
+    "warnings": []
+  }
+}
