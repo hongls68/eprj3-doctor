@@ -7,12 +7,6 @@
 
 ## [Unreleased]
 
-### 修复
-
-- 可视化主页页脚补版本号；`tools/make_badges.py --check` 增加「包版本 / 徽章常量 /
-  站点页脚」三处版本号同源校验——0.2.2 期间版本号曾悄悄落后 23 个提交，
-  以后这种漂移会直接让 CI 变红。
-
 ## [0.3.0] - 2026-12-30
 
 按赛事官方评分项逐条补齐：AI 在嘉立创 EDA 中真实绘制电路（读+写双向闭环）、
@@ -57,6 +51,9 @@
 
 ### 修复
 
+- 可视化主页页脚补版本号；`tools/make_badges.py --check` 增加「包版本 / 徽章常量 /
+  站点页脚」三处版本号同源校验——0.2.2 期间版本号曾悄悄落后 23 个提交，
+  以后这种漂移会直接让 CI 变红。
 - `tests/mock_lceda_pro.py` 未设 `MOCK_DRAW_DIR` 时会把假工程写进用户真实的
   `Documents/LCEDA-Pro/projects/`，导致真机工程被覆盖、图页解析失败；改为严格隔离，
   仅隔离目录允许落盘，并补测试。
@@ -242,7 +239,8 @@ AI 报告解读与演示视频增强版：在 v0.2.1 稳定基线上恢复可选
 - 真实工程验证：官方教程"提示符徽章"四层板（294 器件、74 网络、1MB .enet），
   检出 2 处真实 DRC 违规。
 
-[Unreleased]: https://github.com/hongls68/eprj3-doctor/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/hongls68/eprj3-doctor/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.3.0
 [0.2.3]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.3
 [0.2.2]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.2
 [0.2.1]: https://github.com/hongls68/eprj3-doctor/releases/tag/v0.2.1
