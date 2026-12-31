@@ -35,6 +35,7 @@ python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider all --out do
 |---|---|---|---|---|---|
 | DeepSeek | `deepseek-flash`（请求别名 `deepseek-chat`，取 API 响应 `model` 字段） | `python -m eprj3_doctor draw "5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）" --provider deepseek --project docs/ai_draw_sample --out docs/ai_draw_validation.json` | 1.14s | 2199 / 180 | ✅ 通过 |
 | Kimi | `kimi-k3`（Moonshot 官方 API；取响应 `model` 字段） | `python -m eprj3_doctor draw "5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）" --provider kimi --model kimi-k3 --project docs/ai_draw_sample_kimi --out docs/ai_draw_validation_kimi.json` | 28.03s | 2311 / 1198 | ✅ 通过 |
+| 通义千问 | `qwen-plus`（DashScope 兼容模式 API；取响应 `model` 字段） | `python -m eprj3_doctor draw "5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）" --provider qwen --project docs/ai_draw_sample_qwen --out docs/ai_draw_validation_qwen.json` | 6.15s | 2603 / 254 | ✅ 通过 |
 
 **真机核验证据**（`docs/ai_draw_validation.json`，示例工程 `docs/ai_draw_sample/`）：
 - 器件 4 个：`C1 / D1 / J1 / R1`（全部为真实立创库编号 C14663 / C2286 / C2908600 / C21190）；
@@ -48,7 +49,13 @@ python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider all --out do
 - 网表逐引脚核对：6 个已连引脚 **0 个不一致**；
 - 对生成工程跑 `eprj3-doctor check`：结论通过，健康分 97/100。
 
-> 任务 B 的其余厂商（通义千问 / 智谱 GLM / 豆包）当前环境未配置对应 API key，标为「未实测」，不写入通过名单。配好 key 后用同样的 `draw` 命令即可按同一任务追加实测。
+**通义千问真机核验证据**（`docs/ai_draw_validation_qwen.json`，示例工程 `docs/ai_draw_sample_qwen/`）：
+- 器件 3 个：`D1 / J1 / R1`（与 Kimi 一致的最小实现，均为真实立创库编号 C2286 / C2908600 / C21190）；
+- 源文件落盘：`WIRE 6` 条、`ATTR key="NET"` 6 个，网络 `VCC / LED_A / GND`，无 `.tmp` 残留；
+- 网表逐引脚核对：6 个已连引脚 **0 个不一致**；
+- 对生成工程跑 `eprj3-doctor check`：结论通过，健康分 97/100。
+
+> 任务 B 的其余厂商（智谱 GLM / 豆包）当前环境未配置对应 API key，标为「未实测」，不写入通过名单。配好 key 后用同样的 `draw` 命令即可按同一任务追加实测。
 
 ## 现有限制（与官方教程一致）
 

@@ -1,105 +1,119 @@
 {
-  "project_root": "tests/fixtures/bad_bom_project",
-  "health_score": 51,
-  "passed": false,
-  "vendors": [
-    "DeepSeek",
-    "通义千问",
-    "Kimi"
-  ],
-  "verification_note": "按赛事官方「模型接入与兼容性」要求记录：同一作品版本 v0.3.0、两组统一任务（A 解读 / B 画板）；每家注明模型名称及版本、测试样例、预期结果、运行命令；只统计实测通过者，同一家只计一次。任务 A 实测通过 3 家（DeepSeek / 通义千问 / Kimi），任务 B 实测通过 2 家（DeepSeek / Kimi）；未配置对应厂商 key 的未实测，不编造结果。",
-  "results": [
-    {
-      "provider": "deepseek",
-      "vendor": "DeepSeek",
-      "model": "deepseek-chat",
-      "model_version": "deepseek-chat（DeepSeek 官方 API 模型别名；以调用时在线模型为准）",
-      "test_sample": "bad_bom_project",
-      "expected_result": "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；API key 不落盘、不篡改体检结果",
-      "run_command": "python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider deepseek",
-      "passed": true,
-      "explanation": "**1) 最优先修复**\n- C1、U1 缺合法立创编号（ERROR）：SMT 无法匹配料号，直接卡单。\n- R1 在 BOM 重复 2 次（ERROR）：会重复贴装/数量翻倍，属硬性错误。\n- NC_PIN 单引脚（WARNING）：需确认是测试点还是漏连。\n\n**2) 下单/贴片风险**\n- 缺编号器件会被判为“无料/待确认”，导致整单退回或人工补料延误。\n- R1 重复会使贴片数量与坐标冲突，可能错贴、多贴，返修成本高。\n- NC_PIN 若为漏连，板子功能异常但体检不拦，属隐性风险。\n\n**3) 修复步骤**\n1. 在嘉立创EDA中为 C1、U1 选定立创商城有货型号，确认编号为 C+数字。\n2. 打开 BOM.csv 删除 R1 重复行，核对位号唯一。\n3. 确认 NC_PIN 用途：测试点则标注，否则补连接。\n4. 重新导出 BOM 与网表，复跑体检至 ERROR=0 再下单。",
-      "elapsed_seconds": 3.05,
-      "prompt_tokens": 404,
-      "completion_tokens": 268
-    },
-    {
-      "provider": "qwen",
-      "vendor": "通义千问",
-      "model": "qwen-plus",
-      "explanation": "**最优先修复：**  \n1. **C1、U1 无立创编号（ERROR）**：导致无法采购贴片，必须关联嘉立创商城有货型号；  \n2. **R1 位号重复（ERROR）**：BOM 中同一位号出现两次，贴片机将误贴或报错。  \n\n**下单/贴片风险：**  \nBOM 缺失合法 LCSC 编号 → 嘉立创无法识别器件，订单被拒；R1 重复 → 贴片错料、短路或开路风险极高。  \n\n**修复步骤：**  \n① 在嘉立创EDA中为 C1、U1 分别选型并分配有效 LCSC 编号（如 C25804）；  \n② 删除 BOM.csv 中 R1 的重复行，确保每个位号唯一；  \n③ 重新导出 BOM.csv 并运行 eprj3-doctor 复检。  \n（NC_PIN 悬空属低风险，可后置确认）",
-      "elapsed_seconds": 5.64,
-      "prompt_tokens": 439,
-      "completion_tokens": 232,
-      "model_version": "qwen-plus（通义千问 官方 API 模型别名；以调用时在线模型为准）",
-      "test_sample": "bad_bom_project",
-      "expected_result": "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；API key 不落盘、不篡改体检结果",
-      "run_command": "python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider qwen",
-      "passed": true
-    },
-    {
-      "provider": "kimi",
-      "vendor": "Kimi",
-      "model": "kimi-k3",
-      "explanation": "**最优先修复**\n\n1. **C1、U1 缺少立创编号**：无法自动配单，贴片时无料可贴。\n2. **R1 重复出现 2 次**：会导致重复贴装或数量错误，属直接贴装错误。\n3. **NC_PIN（U1-PA5）悬空**：若实际应为配置引脚，可能造成功能异常。\n\n**下单/贴片风险**\n\n- C1、U1 无编号 → SMT 系统无法匹配物料，工单被退回或转为人工补料，延误交期。\n- R1 重复 → 位号不唯一，可能贴错位置或数量翻倍，需返工。\n\n**修复步骤**\n\n1. 在嘉立创EDA中为 C1、U1 指定立创商城有货型号，重新导出 BOM。\n2. 检查 BOM.csv，删除 R1 重复行，确保位号唯一。\n3. 确认 NC_PIN 是否为测试点/保留引脚；若不是，补上连接后重新导出网表与 BOM，复检通过再下单。",
-      "elapsed_seconds": 12.77,
-      "prompt_tokens": 468,
-      "completion_tokens": 518,
-      "model_version": "kimi-k3（Moonshot 官方 API 模型；该 key 授权 kimi-k3 / kimi-k3.1-pro）",
-      "test_sample": "bad_bom_project",
-      "expected_result": "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；API key 不落盘、不篡改体检结果",
-      "run_command": "python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider kimi --model kimi-k3",
-      "passed": true
-    }
-  ],
-  "version": "0.3.0",
-  "task_a": {
-    "name": "AI 解读体检报告",
-    "test_sample": "tests/fixtures/bad_bom_project（健康分 51）",
-    "expected_result": "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；API key 不落盘、不篡改体检结果"
+ "project_root": "tests/fixtures/bad_bom_project",
+ "health_score": 51,
+ "passed": false,
+ "vendors": [
+  "DeepSeek",
+  "通义千问",
+  "Kimi"
+ ],
+ "verification_note": "按赛事官方「模型接入与兼容性」要求记录：同一作品版本 v0.3.0、两组统一任务（A 解读 / B 画板）；每家注明模型名称及版本、测试样例、预期结果、运行命令；只统计实测通过者，同一家只计一次。任务 A 实测通过 3 家（DeepSeek / 通义千问 / Kimi），任务 B 实测通过 2 家（DeepSeek / Kimi）；未配置对应厂商 key 的未实测，不编造结果。",
+ "results": [
+  {
+   "provider": "deepseek",
+   "vendor": "DeepSeek",
+   "model": "deepseek-chat",
+   "model_version": "deepseek-chat（DeepSeek 官方 API 模型别名；以调用时在线模型为准）",
+   "test_sample": "bad_bom_project",
+   "expected_result": "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；API key 不落盘、不篡改体检结果",
+   "run_command": "python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider deepseek",
+   "passed": true,
+   "explanation": "**1) 最优先修复**\n- C1、U1 缺合法立创编号（ERROR）：SMT 无法匹配料号，直接卡单。\n- R1 在 BOM 重复 2 次（ERROR）：会重复贴装/数量翻倍，属硬性错误。\n- NC_PIN 单引脚（WARNING）：需确认是测试点还是漏连。\n\n**2) 下单/贴片风险**\n- 缺编号器件会被判为“无料/待确认”，导致整单退回或人工补料延误。\n- R1 重复会使贴片数量与坐标冲突，可能错贴、多贴，返修成本高。\n- NC_PIN 若为漏连，板子功能异常但体检不拦，属隐性风险。\n\n**3) 修复步骤**\n1. 在嘉立创EDA中为 C1、U1 选定立创商城有货型号，确认编号为 C+数字。\n2. 打开 BOM.csv 删除 R1 重复行，核对位号唯一。\n3. 确认 NC_PIN 用途：测试点则标注，否则补连接。\n4. 重新导出 BOM 与网表，复跑体检至 ERROR=0 再下单。",
+   "elapsed_seconds": 3.05,
+   "prompt_tokens": 404,
+   "completion_tokens": 268
   },
-  "task_b": {
-    "name": "AI 在嘉立创 EDA 中绘制电路",
-    "test_sample": "需求：5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）",
-    "expected_result": "模型输出合法结构化电路 JSON → 本地确定性校验通过 → 真实写入 .eprj3 工程（落盘器件/导线/网络标签数与设计一致）→ 磁盘计数与网表逐引脚核对 0 不一致",
-    "reference_record": "docs/ai_draw_validation.json",
-    "reference_project": "docs/ai_draw_sample/",
-    "results": [
-      {
-        "provider": "deepseek",
-        "vendor": "DeepSeek",
-        "model": "deepseek-chat",
-        "api_model": "deepseek-flash",
-        "model_version": "deepseek-flash（DeepSeek 官方 API；请求模型别名 deepseek-chat，取响应 model 字段）",
-        "run_command": "python -m eprj3_doctor draw \"5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）\" --provider deepseek --project docs/ai_draw_sample --out docs/ai_draw_validation.json",
-        "elapsed_seconds": 1.14,
-        "prompt_tokens": 2199,
-        "completion_tokens": 180,
-        "passed": true,
-        "evidence": "4 器件(C1,D1,J1,R1)/8 导线/8 NET 标签；网表逐引脚核对 0 不一致；check health=97/100",
-        "record": "docs/ai_draw_validation.json",
-        "project": "docs/ai_draw_sample/"
-      },
-      {
-        "provider": "kimi",
-        "vendor": "Kimi",
-        "model": "kimi-k3",
-        "api_model": "kimi-k3",
-        "model_version": "kimi-k3（Kimi 官方 API；请求模型别名 kimi-k3，取响应 model 字段）",
-        "run_command": "python -m eprj3_doctor draw \"5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）\" --provider kimi --model kimi-k3 --project docs/ai_draw_sample_kimi",
-        "elapsed_seconds": 28.03,
-        "prompt_tokens": 2311,
-        "completion_tokens": 1198,
-        "passed": true,
-        "evidence": "3 器件(D1,J1,R1)/6 导线/6 NET 标签；网表逐引脚核对 0 不一致；check health=97/100",
-        "record": "docs/ai_draw_validation_kimi.json",
-        "project": "docs/ai_draw_sample_kimi/"
-      }
-    ],
-    "untested_vendors": [
-      "通义千问",
-      "智谱 GLM",
-      "豆包"
-    ]
+  {
+   "provider": "qwen",
+   "vendor": "通义千问",
+   "model": "qwen-plus",
+   "explanation": "**最优先修复：**  \n1. **C1、U1 无立创编号（ERROR）**：导致无法采购贴片，必须关联嘉立创商城有货型号；  \n2. **R1 位号重复（ERROR）**：BOM 中同一位号出现两次，贴片机将误贴或报错。  \n\n**下单/贴片风险：**  \nBOM 缺失合法 LCSC 编号 → 嘉立创无法识别器件，订单被拒；R1 重复 → 贴片错料、短路或开路风险极高。  \n\n**修复步骤：**  \n① 在嘉立创EDA中为 C1、U1 分别选型并分配有效 LCSC 编号（如 C25804）；  \n② 删除 BOM.csv 中 R1 的重复行，确保每个位号唯一；  \n③ 重新导出 BOM.csv 并运行 eprj3-doctor 复检。  \n（NC_PIN 悬空属低风险，可后置确认）",
+   "elapsed_seconds": 5.64,
+   "prompt_tokens": 439,
+   "completion_tokens": 232,
+   "model_version": "qwen-plus（通义千问 官方 API 模型别名；以调用时在线模型为准）",
+   "test_sample": "bad_bom_project",
+   "expected_result": "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；API key 不落盘、不篡改体检结果",
+   "run_command": "python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider qwen",
+   "passed": true
+  },
+  {
+   "provider": "kimi",
+   "vendor": "Kimi",
+   "model": "kimi-k3",
+   "explanation": "**最优先修复**\n\n1. **C1、U1 缺少立创编号**：无法自动配单，贴片时无料可贴。\n2. **R1 重复出现 2 次**：会导致重复贴装或数量错误，属直接贴装错误。\n3. **NC_PIN（U1-PA5）悬空**：若实际应为配置引脚，可能造成功能异常。\n\n**下单/贴片风险**\n\n- C1、U1 无编号 → SMT 系统无法匹配物料，工单被退回或转为人工补料，延误交期。\n- R1 重复 → 位号不唯一，可能贴错位置或数量翻倍，需返工。\n\n**修复步骤**\n\n1. 在嘉立创EDA中为 C1、U1 指定立创商城有货型号，重新导出 BOM。\n2. 检查 BOM.csv，删除 R1 重复行，确保位号唯一。\n3. 确认 NC_PIN 是否为测试点/保留引脚；若不是，补上连接后重新导出网表与 BOM，复检通过再下单。",
+   "elapsed_seconds": 12.77,
+   "prompt_tokens": 468,
+   "completion_tokens": 518,
+   "model_version": "kimi-k3（Moonshot 官方 API 模型；该 key 授权 kimi-k3 / kimi-k3.1-pro）",
+   "test_sample": "bad_bom_project",
+   "expected_result": "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；API key 不落盘、不篡改体检结果",
+   "run_command": "python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider kimi --model kimi-k3",
+   "passed": true
   }
+ ],
+ "version": "0.3.0",
+ "task_a": {
+  "name": "AI 解读体检报告",
+  "test_sample": "tests/fixtures/bad_bom_project（健康分 51）",
+  "expected_result": "基于真实体检事实输出自然语言解读，含修复优先级、下单/贴片风险与可执行修复步骤；API key 不落盘、不篡改体检结果"
+ },
+ "task_b": {
+  "name": "AI 在嘉立创 EDA 中绘制电路",
+  "test_sample": "需求：5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）",
+  "expected_result": "模型输出合法结构化电路 JSON → 本地确定性校验通过 → 真实写入 .eprj3 工程（落盘器件/导线/网络标签数与设计一致）→ 磁盘计数与网表逐引脚核对 0 不一致",
+  "reference_record": "docs/ai_draw_validation.json",
+  "reference_project": "docs/ai_draw_sample/",
+  "results": [
+   {
+    "provider": "deepseek",
+    "vendor": "DeepSeek",
+    "model": "deepseek-chat",
+    "api_model": "deepseek-flash",
+    "model_version": "deepseek-flash（DeepSeek 官方 API；请求模型别名 deepseek-chat，取响应 model 字段）",
+    "run_command": "python -m eprj3_doctor draw \"5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）\" --provider deepseek --project docs/ai_draw_sample --out docs/ai_draw_validation.json",
+    "elapsed_seconds": 1.14,
+    "prompt_tokens": 2199,
+    "completion_tokens": 180,
+    "passed": true,
+    "evidence": "4 器件(C1,D1,J1,R1)/8 导线/8 NET 标签；网表逐引脚核对 0 不一致；check health=97/100",
+    "record": "docs/ai_draw_validation.json",
+    "project": "docs/ai_draw_sample/"
+   },
+   {
+    "provider": "kimi",
+    "vendor": "Kimi",
+    "model": "kimi-k3",
+    "api_model": "kimi-k3",
+    "model_version": "kimi-k3（Kimi 官方 API；请求模型别名 kimi-k3，取响应 model 字段）",
+    "run_command": "python -m eprj3_doctor draw \"5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）\" --provider kimi --model kimi-k3 --project docs/ai_draw_sample_kimi",
+    "elapsed_seconds": 28.03,
+    "prompt_tokens": 2311,
+    "completion_tokens": 1198,
+    "passed": true,
+    "evidence": "3 器件(D1,J1,R1)/6 导线/6 NET 标签；网表逐引脚核对 0 不一致；check health=97/100",
+    "record": "docs/ai_draw_validation_kimi.json",
+    "project": "docs/ai_draw_sample_kimi/"
+   },
+   {
+    "provider": "qwen",
+    "vendor": "通义千问",
+    "model": "qwen-plus",
+    "api_model": "qwen-plus",
+    "model_version": "qwen-plus（通义千问 DashScope 兼容模式 API；取响应 model 字段）",
+    "run_command": "python -m eprj3_doctor draw \"5V 电源经限流电阻驱动一个红色 LED 指示灯，用 2 脚 XH-2A 接口供电（1 脚 VCC、2 脚 GND）\" --provider qwen --project docs/ai_draw_sample_qwen --out docs/ai_draw_validation_qwen.json",
+    "elapsed_seconds": 6.15,
+    "prompt_tokens": 2603,
+    "completion_tokens": 254,
+    "passed": true,
+    "evidence": "3 器件(D1,J1,R1)/6 导线/6 NET 标签；网表逐引脚核对 0 不一致；check health=97/100",
+    "record": "docs/ai_draw_validation_qwen.json",
+    "project": "docs/ai_draw_sample_qwen/"
+   }
+  ],
+  "untested_vendors": [
+   "智谱 GLM",
+   "豆包"
+  ]
+ }
 }

@@ -7,6 +7,15 @@
 
 ## [Unreleased]
 
+### 新增
+
+- **任务 B（AI 画板）补跑通义千问 `qwen-plus` 真机实测**：同一句需求、同一校验器、
+  同一写入链路——6.15s 生成合法电路 JSON，写入真实 `.eprj3`（3 器件 D1/J1/R1、
+  6 导线、6 网络标签），网表逐引脚核对 0 不一致，健康分 97/100。
+  任务 B 实测通过厂商 2 家 → 3 家（DeepSeek / 通义千问 / Kimi），
+  产物 `docs/ai_draw_validation_qwen.json` + `docs/ai_draw_sample_qwen/`；
+  README / SUBMIT / 投稿文案 / 验收表 A20 / 站点同步口径。
+
 ## [0.3.0] - 2026-12-30
 
 按赛事官方评分项逐条补齐：AI 在嘉立创 EDA 中真实绘制电路（读+写双向闭环）、

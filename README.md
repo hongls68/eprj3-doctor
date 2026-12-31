@@ -221,7 +221,7 @@ python -m eprj3_doctor ai tests/fixtures/bad_bom_project --provider all \
     --out docs/model_compatibility.json
 ```
 
-`--out` 生成的记录含赛事「模型接入与兼容性」要求的全部字段（模型名称及版本、测试样例、预期结果、运行命令、是否通过），且**复现命令不含 API key**。同一作品版本 + 同一组样例实测通过的厂商越多，兼容性加分越多（只统计实测通过者，未配置 key 的厂商不写入）。多厂商实测通过的兼容性汇总见 `docs/model_compatibility.md` / `docs/model_compatibility.json`（任务 A 解读已实测通过 DeepSeek、通义千问、Kimi 3 家；任务 B 画板已实测通过 DeepSeek、Kimi 2 家），DeepSeek 单家原始记录见 `docs/ai_validation.json`。
+`--out` 生成的记录含赛事「模型接入与兼容性」要求的全部字段（模型名称及版本、测试样例、预期结果、运行命令、是否通过），且**复现命令不含 API key**。同一作品版本 + 同一组样例实测通过的厂商越多，兼容性加分越多（只统计实测通过者，未配置 key 的厂商不写入）。多厂商实测通过的兼容性汇总见 `docs/model_compatibility.md` / `docs/model_compatibility.json`（任务 A 解读已实测通过 DeepSeek、通义千问、Kimi 3 家；任务 B 画板已实测通过 DeepSeek、通义千问、Kimi 3 家），DeepSeek 单家原始记录见 `docs/ai_validation.json`。
 
 ### 7. AI 在嘉立创 EDA 中绘制电路（`draw` 子命令）
 
@@ -378,7 +378,7 @@ eprj3-doctor/
 │   │   ├── readme-hero.png    # README 顶部品牌横幅（1280x420）
 │   │   └── readme-arch.png    # README 架构与数据流图
 │   ├── ai_validation.json     # DeepSeek 真实调用验证记录
-│   ├── model_compatibility.json # 多厂商同任务实测记录（任务 A 3 家 / 任务 B 2 家）
+│   ├── model_compatibility.json # 多厂商同任务实测记录（任务 A 3 家 / 任务 B 3 家）
 │   ├── model_compatibility.md   # 同上，可读表格版
 │   ├── ai_draw_sample/        # AI 真实落图生成的 .eprj3 示例工程（4 器件/8 导线）
 │   ├── ai_draw_validation.json # AI 画板真机验证记录（DeepSeek；模型/命令/网表核对/健康分）
