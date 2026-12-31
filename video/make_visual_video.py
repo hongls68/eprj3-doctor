@@ -421,8 +421,8 @@ def build_ui_clip(src_ranges: list[tuple[float, float]], dur: float, cue: str,
           f"[pb][ov]overlay=0:0,format=yuv420p[out]")
     cmd = [FFMPEG, "-y", "-v", "error", *inputs, "-i", overlay,
            "-i", voice, "-filter_complex", fc, "-map", "[out]", "-map", f"{voice_idx}:a",
-           "-t", f"{dur:.2f}", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast",
-           "-crf", "20", "-pix_fmt", "yuv420p",
+           "-t", f"{dur:.2f}", "-r", str(FPS), "-c:v", "libx264", "-preset", "medium",
+           "-crf", "16", "-pix_fmt", "yuv420p",
            "-af", f"volume=4dB,apad,atrim=0:{dur:.2f}", "-ar", "48000", "-ac", "2",
            "-c:a", "aac", "-b:a", "160k", out]
     subprocess.run(cmd, check=True)
@@ -433,7 +433,7 @@ def build_slide_clip(img: Image.Image, dur: float, voice: str, out: str) -> None
     img.save(png)
     cmd = [FFMPEG, "-y", "-v", "error", "-loop", "1", "-framerate", str(FPS), "-i", png,
            "-i", voice, "-t", f"{dur:.2f}",
-           "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+           "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "16",
            "-pix_fmt", "yuv420p",
            "-af", f"volume=4dB,apad,atrim=0:{dur:.2f}", "-ar", "48000", "-ac", "2",
            "-c:a", "aac", "-b:a", "160k", out]
